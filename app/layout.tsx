@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { Providers } from "./providers";
+
+const inter = Inter({
+    subsets: ["latin"],
+    variable: '--font-inter',
+});
+
+export const metadata: Metadata = {
+    title: "MaterniCare - Surveillance IoT des Femmes Enceintes",
+    description: "Dispositif IoT LoRaWAN pour le diagnostic à distance des femmes enceintes dans les zones sans internet",
+    keywords: ["IoT", "LoRaWAN", "santé maternelle", "télémédecine", "diagnostic à distance"],
+};
+
+// Script pour initialiser le thème avant le rendu React (évite le flash)
+const themeInitScript = `
+  (function() {
+    try {
+      var theme = localStorage.getItem('maternicare-theme');
+      if (!theme) {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.documentElement.style.colorScheme = 'dark';
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.style.colorScheme = 'light';
+      }
+    } catch (e) {}
+  })();
+`;
+
+export default function RootLayout({
+    children,
+}: Readonly<{
+    children: React.ReactNode;
+}>) {
+    return (
+        <html lang="fr" className={inter.variable} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+            </head>
+            <body className="antialiased bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+                <Providers>
+                    {children}
+                </Providers>
+            </body>
+        </html>
+    );
+}
