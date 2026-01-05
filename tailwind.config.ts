@@ -49,6 +49,7 @@ const config: Config = {
                 'slide-up': 'slideUp 0.5s ease-out',
                 'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
                 'float': 'float 3s ease-in-out infinite',
+                'gradient-x': 'gradientX 3s ease infinite',
             },
             keyframes: {
                 fadeIn: {
@@ -62,6 +63,10 @@ const config: Config = {
                 float: {
                     '0%, 100%': { transform: 'translateY(0px)' },
                     '50%': { transform: 'translateY(-20px)' },
+                },
+                gradientX: {
+                    '0%, 100%': { backgroundPosition: '0% 50%' },
+                    '50%': { backgroundPosition: '100% 50%' },
                 },
             },
             fontFamily: {

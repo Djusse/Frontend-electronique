@@ -28,6 +28,18 @@ export function Navigation() {
                         >
                             Accueil
                         </Link>
+                        <Link
+                            href="/#technologie"
+                            className="text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+                        >
+                            Technologie
+                        </Link>
+                        <Link
+                            href="/#ia"
+                            className="text-gray-700 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 transition-colors font-medium"
+                        >
+                            IA Explicable
+                        </Link>
                         {isAuthenticated && user?.role === 'admin' && (
                             <Link
                                 href="/admin"
