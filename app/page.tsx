@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
+import { StarfieldBackground } from '@/components/StarfieldBackground';
+import { AnimatedCounter } from '@/components/AnimatedCounter';
 
 const animatedBenefits = [
     "Fonctionne sans internet",
@@ -36,16 +38,15 @@ export default function HomePage() {
 
             {/* Hero Section - Redesigned with Background Earth */}
             <section className="relative overflow-hidden min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-slate-900 dark:to-gray-950 transition-colors duration-500">
-                {/* Spline 3D Earth as Background - Only visible in Dark Mode */}
+                {/* TEMPORARILY DISABLED - 3D Earth Animation (uncomment to re-enable)
                 <div className="absolute inset-0 z-0">
-                    <div className="absolute inset-0 opacity-40 dark:opacity-40 transition-opacity duration-500">
+                    <div className="absolute inset-0 opacity-60 dark:opacity-100 transition-opacity duration-500">
                         <spline-viewer url="https://prod.spline.design/gaWjlTZIhCsoWcOs/scene.splinecode"></spline-viewer>
                     </div>
-                    {/* Overlay for text readability */}
                     <div className="absolute inset-0 bg-white/50 dark:bg-gray-900/60 pointer-events-none"></div>
-                    {/* Radial Vignette Mask - White edges, transparent center */}
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_30%,rgba(255,255,255,1)_100%)] dark:bg-[radial-gradient(circle_at_center,transparent_30%,rgba(17,24,39,1)_100%)] pointer-events-none"></div>
                 </div>
+                */}
 
                 {/* Decorative Elements */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
@@ -137,32 +138,33 @@ export default function HomePage() {
                         {/* Stats Row */}
                         <div className="mt-16 grid grid-cols-3 gap-8 max-w-2xl mx-auto">
                             <div className="text-center group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">15+</div>
+                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                                    <AnimatedCounter end={15} suffix="+" duration={1500} />
+                                </div>
                                 <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">km de portée</div>
                             </div>
                             <div className="text-center border-x border-gray-200 dark:border-white/20 group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">6</div>
+                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
+                                    <AnimatedCounter end={6} duration={1200} />
+                                </div>
                                 <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">diagnostics IA</div>
                             </div>
                             <div className="text-center group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">0</div>
+                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
+                                    <AnimatedCounter end={0} duration={800} />
+                                </div>
                                 <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">internet requis</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Scroll Indicator */}
-                <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50 animate-bounce">
-                    <div className="w-8 h-14 rounded-full border-2 border-gray-400 dark:border-white/30 flex items-start justify-center p-2">
-                        <div className="w-1.5 h-3 bg-gray-600 dark:bg-white/60 rounded-full"></div>
-                    </div>
-                </div>
             </section>
 
             {/* Problem & Solution */}
-            <section id="solution" className="py-20 bg-white dark:bg-gray-900 bg-dot-pattern">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <section id="solution" className="relative overflow-hidden py-20 bg-white dark:bg-gray-900">
+                <StarfieldBackground starCount={60} fireflyCount={10} />
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
                             Le Défi de la Santé Maternelle
@@ -211,11 +213,12 @@ export default function HomePage() {
             </section>
 
             {/* How it works */}
-            <section className="relative overflow-hidden py-20 bg-gray-50 dark:bg-gray-800 bg-dot-pattern">
+            <section className="relative overflow-hidden py-20 bg-gray-50 dark:bg-gray-800">
+                <StarfieldBackground starCount={80} fireflyCount={12} />
                 {/* Ambient Background Glows */}
                 <div className="absolute top-1/4 -left-10 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl pointer-events-none"></div>
                 <div className="absolute bottom-1/4 -right-10 w-72 h-72 bg-purple-400/10 rounded-full blur-3xl pointer-events-none"></div>
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
                             Comment ça Fonctionne ?
@@ -280,8 +283,9 @@ export default function HomePage() {
             </section>
 
             {/* Features */}
-            <section className="py-20 bg-white dark:bg-gray-900 bg-dot-pattern">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <section className="relative overflow-hidden py-20 bg-white dark:bg-gray-900">
+                <StarfieldBackground starCount={50} fireflyCount={8} />
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
                             Avantages Clés
@@ -321,11 +325,12 @@ export default function HomePage() {
             </section>
 
             {/* Technology / Device Section - NEW */}
-            <section id="technologie" className="relative overflow-hidden py-20 bg-gray-50 dark:bg-gray-800 bg-dot-pattern">
+            <section id="technologie" className="relative overflow-hidden py-20 bg-gray-50 dark:bg-gray-800">
+                <StarfieldBackground starCount={70} fireflyCount={10} />
                 {/* Ambient Background Glows */}
                 <div className="absolute top-0 right-0 w-96 h-96 bg-primary-500/5 rounded-full blur-3xl pointer-events-none"></div>
                 <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent-500/5 rounded-full blur-3xl pointer-events-none"></div>
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-16">
                         <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
                             Notre Technologie
@@ -576,8 +581,9 @@ export default function HomePage() {
             </section>
 
             {/* Contact Section */}
-            <section id="contact" className="py-20 bg-gray-50 dark:bg-gray-800 bg-dot-pattern">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <section id="contact" className="relative overflow-hidden py-20 bg-gray-50 dark:bg-gray-800">
+                <StarfieldBackground starCount={60} fireflyCount={8} />
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="text-center mb-12">
                         <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
                             Nous Contacter
