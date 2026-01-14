@@ -42,18 +42,21 @@ export function AdminSidebar() {
                 <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                     <div className="flex items-center justify-between">
                         {!collapsed && (
-                            <Link href="/" className="flex items-center space-x-2">
-                                <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-accent-500 rounded-lg flex items-center justify-center">
-                                    <Activity className="w-6 h-6 text-white" />
-                                </div>
-                                <span className="text-lg font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-                                    MaterniCare
-                                </span>
+                            <Link href="/" className="flex items-center justify-center w-full">
+                                <img
+                                    src="/logo.png"
+                                    alt="MaterniCare"
+                                    className="h-18 w-auto object-contain"
+                                />
                             </Link>
                         )}
                         {collapsed && (
-                            <div className="w-10 h-10 mx-auto bg-gradient-to-br from-primary-500 to-accent-500 rounded-lg flex items-center justify-center">
-                                <Activity className="w-6 h-6 text-white" />
+                            <div className="mx-auto">
+                                <img
+                                    src="/favicon.png"
+                                    alt="MaterniCare"
+                                    className="w-10 h-10 object-contain"
+                                />
                             </div>
                         )}
                     </div>
@@ -87,8 +90,8 @@ export function AdminSidebar() {
                                 key={link.href}
                                 href={link.href}
                                 className={`flex items-center ${collapsed ? 'justify-center' : 'space-x-3'} px-4 py-3 rounded-xl transition-all duration-200 ${isActive
-                                        ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                                        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white'
+                                    ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
+                                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white'
                                     }`}
                                 title={collapsed ? link.label : undefined}
                             >

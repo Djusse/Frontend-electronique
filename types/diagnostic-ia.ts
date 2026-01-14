@@ -32,6 +32,7 @@ export interface DiagnosticIA {
     commentaireMedecin?: string;
     medecinValidateurId?: number;
     medecinValidateurNom?: string;
+    noteIa?: number | null;
     createdAt: string;
     updatedAt: string;
 }
@@ -74,4 +75,6 @@ export const PARAMETRE_LABELS: Record<string, string> = {
     pression_arterielle_systolique: 'PA Systolique',
     pression_arterielle_diastolique: 'PA Diastolique',
     frequence_foetale: 'Fréquence Fœtale',
+    age_patient: 'Âge Patiente',
+    glycemie: 'Glycémie',
 };

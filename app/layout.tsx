@@ -12,6 +12,11 @@ export const metadata: Metadata = {
   title: "MaterniCare - Surveillance IoT des Femmes Enceintes",
   description: "Dispositif IoT LoRaWAN pour le diagnostic à distance des femmes enceintes dans les zones sans internet",
   keywords: ["IoT", "LoRaWAN", "santé maternelle", "télémédecine", "diagnostic à distance"],
+  icons: {
+    icon: "/favicon.png",
+    shortcut: "/favicon.png",
+    apple: "/logo.png",
+  },
 };
 
 // Script pour initialiser le thème avant le rendu React (évite le flash)
@@ -42,8 +47,6 @@ export default function RootLayout({
     <html lang="fr" className={inter.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        {/* Spline 3D Viewer */}
-        <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.29/build/spline-viewer.js"></script>
       </head>
       <body className="antialiased bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-300">
         <Providers>
