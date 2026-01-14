@@ -44,14 +44,13 @@ export default function LoginPage() {
             <div className="w-full max-w-md">
                 {/* Logo */}
                 <div className="text-center mb-8">
-                    <Link href="/" className="inline-flex items-center space-x-2">
-                        <div className="w-16 h-16 bg-gradient-to-br from-primary-500 to-accent-500 rounded-2xl flex items-center justify-center shadow-lg">
-                            <Activity className="w-10 h-10 text-white" />
-                        </div>
+                    <Link href="/" className="inline-block hover:opacity-80 transition-opacity">
+                        <img
+                            src="/logo.png"
+                            alt="MaterniCare Logo"
+                            className="h-24 w-auto mx-auto"
+                        />
                     </Link>
-                    <h1 className="mt-4 text-3xl font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-                        MaterniCare
-                    </h1>
                     <p className="mt-2 text-gray-600 dark:text-gray-400">
                         Connectez-vous à votre espace
                     </p>

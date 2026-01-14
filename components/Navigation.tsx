@@ -12,13 +12,12 @@ export function Navigation() {
         <nav className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
-                    <Link href="/" className="flex items-center space-x-2">
-                        <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-accent-500 rounded-lg flex items-center justify-center">
-                            <Activity className="w-6 h-6 text-white" />
-                        </div>
-                        <span className="text-xl font-bold bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent">
-                            MaterniCare
-                        </span>
+                    <Link href="/">
+                        <img
+                            src="/logo.png"
+                            alt="MaterniCare"
+                            className="h-16 w-auto"
+                        />
                     </Link>
 
                     <div className="hidden md:flex space-x-8">
@@ -27,6 +26,18 @@ export function Navigation() {
                             className="text-gray-700 dark:text-gray-200 hover:text-primary-600 dark:hover:text-primary-400 transition-colors font-medium"
                         >
                             Accueil
+                        </Link>
+                        <Link
+                            href="/#technologie"
+                            className="text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 transition-colors font-medium"
+                        >
+                            Technologie
+                        </Link>
+                        <Link
+                            href="/#ia"
+                            className="text-gray-700 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 transition-colors font-medium"
+                        >
+                            IA Explicable
                         </Link>
                         {isAuthenticated && user?.role === 'admin' && (
                             <Link

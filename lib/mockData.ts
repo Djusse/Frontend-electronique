@@ -47,6 +47,7 @@ export interface Parametres {
     frequenceFoetale: number;
     dateMesure: string;
     semaineGrossesse: number;
+    diagnostic?: Diagnostic; // Lien avec la consultation
 }
 
 export interface Diagnostic {
@@ -289,8 +290,9 @@ export const generatePatientHistory = (patientId: number, count: number = 10): P
 
         // Variations réalistes
         const isAbnormal = Math.random() < 0.15; // 15% de chances d'anomalie
+        const hasDiagnostic = Math.random() < 0.4; // 40% de chances d'avoir une consultation liée
 
-        history.push({
+        const parametre: Parametres = {
             id: patientId * 100 + i,
             patientId,
             poidsPatient: parseFloat((60 + Math.random() * 20 + (count - i) * 0.3).toFixed(1)),
@@ -300,7 +302,22 @@ export const generatePatientHistory = (patientId: number, count: number = 10): P
             frequenceFoetale: Math.floor(120 + Math.random() * (isAbnormal ? 50 : 30)),
             dateMesure: date.toISOString(),
             semaineGrossesse: Math.max(12, baseSemaine - i)
-        });
+        };
+
+        if (hasDiagnostic) {
+            parametre.diagnostic = {
+                id: i + 1000,
+                patientId,
+                medecinId: 1, // Simulé
+                medecinNom: "Dr. Mbarga",
+                dateDiagnostic: date.toISOString(), // Même date que la mesure
+                contenu: isAbnormal
+                    ? "Paramètres hors normes détectés. Repos strict prescrit et surveillance accrue de la tension."
+                    : "Consultation de routine. Tout est normal. Continuer le suivi habituel."
+            };
+        }
+
+        history.push(parametre);
     }
 
     return history;
