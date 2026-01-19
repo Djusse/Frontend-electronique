@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
-import { Activity, Lock, User, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Activity, Lock, Mail, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
-    const [username, setUsername] = useState('');
+    const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState('');
@@ -20,20 +20,21 @@ export default function LoginPage() {
         setError('');
         setLoading(true);
 
-        // Simuler un délai de connexion
-        await new Promise(resolve => setTimeout(resolve, 800));
+        const result = await login(email, password);
 
-        const success = login(username, password);
-
-        if (success) {
-            // Rediriger selon le rôle
-            if (username === 'admin') {
-                router.push('/admin');
-            } else {
-                router.push('/medecin');
+        if (result.success) {
+            // Récupérer l'utilisateur depuis sessionStorage ou localStorage pour déterminer le rôle
+            const savedUser = sessionStorage.getItem('user') || localStorage.getItem('user');
+            if (savedUser) {
+                const user = JSON.parse(savedUser);
+                if (user.role === 'admin') {
+                    router.push('/admin');
+                } else {
+                    router.push('/medecin');
+                }
             }
         } else {
-            setError('Identifiants invalides. Veuillez réessayer.');
+            setError(result.error || 'Identifiants invalides. Veuillez réessayer.');
         }
 
         setLoading(false);
@@ -68,15 +69,15 @@ export default function LoginPage() {
 
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                                Identifiant
+                                Email
                             </label>
                             <div className="relative">
-                                <User className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                                 <input
-                                    type="text"
-                                    value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
-                                    placeholder="Entrez votre identifiant"
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="Entrez votre email"
                                     className="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
                                     required
                                 />
@@ -107,6 +108,15 @@ export default function LoginPage() {
                             </div>
                         </div>
 
+                        <div className="flex justify-end">
+                            <Link
+                                href="/login/forgot-password"
+                                className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
+                            >
+                                Mot de passe oublié ?
+                            </Link>
+                        </div>
+
                         <button
                             type="submit"
                             disabled={loading}
@@ -129,8 +139,8 @@ export default function LoginPage() {
                             🔐 Identifiants de démonstration :
                         </p>
                         <div className="space-y-1 text-sm text-blue-700 dark:text-blue-400">
-                            <p><strong>Admin :</strong> admin / admin</p>
-                            <p><strong>Médecin :</strong> medecin / medecin</p>
+                            <p><strong>Admin :</strong> admin@maternicare.cm / admin123</p>
+                            <p><strong>Médecin :</strong> medecin@maternicare.cm / medecin123</p>
                         </div>
                     </div>
                 </div>
@@ -148,3 +158,4 @@ export default function LoginPage() {
         </div>
     );
 }
+

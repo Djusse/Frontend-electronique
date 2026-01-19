@@ -1,12 +1,49 @@
 // Mock Data for the application - Updated based on backend structure
 
+// Enum types matching backend
+export type Genre = 'MASCULIN' | 'FEMININ';
+
+export type SpecialiteMedecin =
+    | 'GYNECOLOGIE_OBSTETRIQUE'
+    | 'MEDECINE_GENERALE'
+    | 'CARDIOLOGIE'
+    | 'PEDIATRIE'
+    | 'DERMATOLOGIE'
+    | 'NEUROLOGIE'
+    | 'OPHTALMOLOGIE'
+    | 'ORL'
+    | 'CHIRURGIE_GENERALE'
+    | 'ANESTHESIE_REANIMATION'
+    | 'RADIOLOGIE'
+    | 'PSYCHIATRIE'
+    | 'AUTRE';
+
+export const SPECIALITE_LABELS: Record<SpecialiteMedecin, string> = {
+    'GYNECOLOGIE_OBSTETRIQUE': 'Gynécologie obstétrique',
+    'MEDECINE_GENERALE': 'Médecine générale',
+    'CARDIOLOGIE': 'Cardiologie',
+    'PEDIATRIE': 'Pédiatrie',
+    'DERMATOLOGIE': 'Dermatologie',
+    'NEUROLOGIE': 'Neurologie',
+    'OPHTALMOLOGIE': 'Ophtalmologie',
+    'ORL': 'ORL',
+    'CHIRURGIE_GENERALE': 'Chirurgie générale',
+    'ANESTHESIE_REANIMATION': 'Anesthésie réanimation',
+    'RADIOLOGIE': 'Radiologie',
+    'PSYCHIATRIE': 'Psychiatrie',
+    'AUTRE': 'Autre'
+};
+
 export interface Dispositif {
     id: number;
     codeDispositif: string;
+    devEUI?: string;
+    infirmierId?: number;
+    infirmierNom?: string;
     nomCentreDeSante: string;
     localisation: string;
     contact: string;
-    statut: 'actif' | 'inactif' | 'maintenance';
+    statut: 'actif' | 'inactif' | 'maintenance' | 'en_attente';
     dateInstallation: string;
     nombrePatients: number;
     derniereMesure?: string;
@@ -18,11 +55,24 @@ export interface Medecin {
     prenom: string;
     email: string;
     tel: string;
-    specialite: string;
-    statut: 'actif' | 'inactif';
+    genre?: Genre;
+    specialite?: SpecialiteMedecin;
+    numeroCarteIdentite?: string;
+    statut: 'actif' | 'inactif' | 'suspendu';
     dateInscription: string;
     nombreDiagnostics: number;
     derniereConnexion?: string;
+}
+
+export interface Infirmier {
+    id: number;
+    nom: string;
+    prenom: string;
+    telephone1: string;
+    telephone2?: string;
+    zoneAffectation: string;
+    genre?: Genre;
+    statut: 'actif' | 'inactif';
 }
 
 // Patient = Parametres dans le backend (identifié par identifiantPatient)
@@ -47,6 +97,9 @@ export interface Parametres {
     frequenceFoetale: number;
     dateMesure: string;
     semaineGrossesse: number;
+    glycemie: number; // Nouveau paramètre IA
+    verrouilleParMedecinId?: number; // Lock field
+    verrouilleAt?: string; // Lock timestamp
     diagnostic?: Diagnostic; // Lien avec la consultation
 }
 
@@ -64,6 +117,8 @@ export const mockDispositifs: Dispositif[] = [
     {
         id: 1,
         codeDispositif: "DISP-YDE-001",
+        devEUI: "A840410001819123",
+        infirmierId: 1,
         nomCentreDeSante: "Centre de Santé de Yaoundé Centre",
         localisation: "Yaoundé, Mfoundi",
         contact: "+237 699 123 456",
@@ -129,6 +184,50 @@ export const mockDispositifs: Dispositif[] = [
     }
 ];
 
+// Mock Infirmiers
+export const mockInfirmiers: Infirmier[] = [
+    {
+        id: 1,
+        nom: "Nguemo",
+        prenom: "Sarah",
+        telephone1: "+237 699 000 001",
+        zoneAffectation: "Yaoundé - Mfoundi",
+        statut: "actif"
+    },
+    {
+        id: 2,
+        nom: "Fouda",
+        prenom: "Alain",
+        telephone1: "+237 677 000 002",
+        zoneAffectation: "Douala - Wouri",
+        statut: "actif"
+    },
+    {
+        id: 3,
+        nom: "Kamdem",
+        prenom: "Jules",
+        telephone1: "+237 655 000 003",
+        zoneAffectation: "Bafoussam - Mifi",
+        statut: "actif"
+    },
+    {
+        id: 4,
+        nom: "Mbia",
+        prenom: "Joseph",
+        telephone1: "+237 680 000 004",
+        zoneAffectation: "Garoua - Bénoué",
+        statut: "actif"
+    },
+    {
+        id: 5,
+        nom: "Eto'o",
+        prenom: "David",
+        telephone1: "+237 695 000 005",
+        zoneAffectation: "Maroua - Diamaré",
+        statut: "actif"
+    }
+];
+
 // Mock Médecins
 export const mockMedecins: Medecin[] = [
     {
@@ -136,8 +235,11 @@ export const mockMedecins: Medecin[] = [
         nom: "Mbarga",
         prenom: "Jean-Pierre",
         email: "jp.mbarga@maternicare.cm",
+
         tel: "+237 699 111 222",
-        specialite: "Gynécologie-Obstétrique",
+        genre: "MASCULIN",
+        specialite: "GYNECOLOGIE_OBSTETRIQUE",
+        numeroCarteIdentite: "1122334455",
         statut: "actif",
         dateInscription: "2024-01-01",
         nombreDiagnostics: 145,
@@ -149,7 +251,8 @@ export const mockMedecins: Medecin[] = [
         prenom: "Marie-Claire",
         email: "mc.nkoulou@maternicare.cm",
         tel: "+237 677 333 444",
-        specialite: "Médecine Générale",
+        genre: "FEMININ",
+        specialite: "MEDECINE_GENERALE",
         statut: "actif",
         dateInscription: "2024-01-15",
         nombreDiagnostics: 98,
@@ -161,7 +264,8 @@ export const mockMedecins: Medecin[] = [
         prenom: "Emmanuel",
         email: "e.fotso@maternicare.cm",
         tel: "+237 655 555 666",
-        specialite: "Gynécologie-Obstétrique",
+        genre: "MASCULIN",
+        specialite: "GYNECOLOGIE_OBSTETRIQUE",
         statut: "inactif",
         dateInscription: "2024-02-01",
         nombreDiagnostics: 67,
@@ -173,7 +277,8 @@ export const mockMedecins: Medecin[] = [
         prenom: "Béatrice",
         email: "b.atangana@maternicare.cm",
         tel: "+237 690 777 888",
-        specialite: "Sage-Femme",
+        genre: "FEMININ",
+        specialite: "GYNECOLOGIE_OBSTETRIQUE",
         statut: "actif",
         dateInscription: "2024-03-01",
         nombreDiagnostics: 203,
@@ -185,7 +290,8 @@ export const mockMedecins: Medecin[] = [
         prenom: "Paul",
         email: "p.tchaptchet@maternicare.cm",
         tel: "+237 655 999 000",
-        specialite: "Médecine Générale",
+        genre: "MASCULIN",
+        specialite: "MEDECINE_GENERALE",
         statut: "actif",
         dateInscription: "2024-04-15",
         nombreDiagnostics: 52,
@@ -197,7 +303,7 @@ export const mockMedecins: Medecin[] = [
 export const mockPatients: Patient[] = [
     {
         id: 1,
-        identifiantPatient: "PAT-2024-001",
+        identifiantPatient: "DISP-YDE-001-P01",
         age: 28,
         semaineGrossesse: 32,
         telephone: "+237 699 001 001",
@@ -207,7 +313,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 2,
-        identifiantPatient: "PAT-2024-002",
+        identifiantPatient: "DISP-YDE-001-P02",
         age: 32,
         semaineGrossesse: 28,
         telephone: "+237 677 002 002",
@@ -217,7 +323,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 3,
-        identifiantPatient: "PAT-2024-003",
+        identifiantPatient: "DISP-DLA-002-P03",
         age: 25,
         semaineGrossesse: 36,
         telephone: "+237 655 003 003",
@@ -227,7 +333,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 4,
-        identifiantPatient: "PAT-2024-004",
+        identifiantPatient: "DISP-DLA-002-P04",
         age: 29,
         semaineGrossesse: 24,
         telephone: "+237 690 004 004",
@@ -237,7 +343,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 5,
-        identifiantPatient: "PAT-2024-005",
+        identifiantPatient: "DISP-BAF-003-P05",
         age: 35,
         semaineGrossesse: 30,
         telephone: "+237 688 005 005",
@@ -247,7 +353,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 6,
-        identifiantPatient: "PAT-2024-006",
+        identifiantPatient: "DISP-BAF-003-P06",
         age: 27,
         semaineGrossesse: 38,
         telephone: "+237 699 006 006",
@@ -257,7 +363,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 7,
-        identifiantPatient: "PAT-2024-007",
+        identifiantPatient: "DISP-MRE-005-P07",
         age: 31,
         semaineGrossesse: 26,
         telephone: "+237 677 007 007",
@@ -267,7 +373,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 8,
-        identifiantPatient: "PAT-2024-008",
+        identifiantPatient: "DISP-MRE-005-P08",
         age: 24,
         semaineGrossesse: 34,
         telephone: "+237 655 008 008",
@@ -300,6 +406,7 @@ export const generatePatientHistory = (patientId: number, count: number = 10): P
             pressionArterielleSystolique: Math.floor(105 + Math.random() * (isAbnormal ? 50 : 25)),
             pressionArterielleDiastolique: Math.floor(65 + Math.random() * (isAbnormal ? 30 : 15)),
             frequenceFoetale: Math.floor(120 + Math.random() * (isAbnormal ? 50 : 30)),
+            glycemie: parseFloat((isAbnormal ? 4.0 + Math.random() * 8.0 : 4.0 + Math.random() * 2.0).toFixed(1)), // 4-12 mmol/L (anormal) ou 4-6 mmol/L (normal)
             dateMesure: date.toISOString(),
             semaineGrossesse: Math.max(12, baseSemaine - i)
         };

@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
 import { Navigation } from '@/components/Navigation';
-import { mockPatients, generatePatientHistory, Patient } from '@/lib/mockData';
+import { Parametres } from '@/lib/mockData';
+import { patientsApi, PatientWithParams, diagnosticApi } from '@/lib/medecinApi';
 import {
-    Heart, User, MapPin, Clock, AlertTriangle, ChevronRight
+    Heart, User, MapPin, Clock, AlertTriangle, ChevronRight, Loader2, Lock
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -15,26 +16,104 @@ import { fr } from 'date-fns/locale';
 export default function MedecinDashboard() {
     const { user, isAuthenticated } = useAuth();
     const router = useRouter();
-    const [patients, setPatients] = useState<Patient[]>(mockPatients.filter(p => p.statut === 'en_attente'));
+    const [patients, setPatients] = useState<PatientWithParams[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [avgTime, setAvgTime] = useState<string>('~');
 
     useEffect(() => {
         if (!isAuthenticated || user?.role !== 'medecin') {
             router.push('/login');
+            return;
         }
+        fetchPatients();
+        fetchStats();
     }, [isAuthenticated, user, router]);
+
+    const fetchStats = async () => {
+        try {
+            const avgSeconds = await diagnosticApi.getAverageProcessingTime();
+            if (!avgSeconds) {
+                setAvgTime('~');
+                return;
+            }
+
+            // Format seconds to Xh Ym
+            const hours = Math.floor(avgSeconds / 3600);
+            const minutes = Math.floor((avgSeconds % 3600) / 60);
+
+            if (hours > 0) {
+                setAvgTime(`${hours}h ${minutes}m`);
+            } else {
+                setAvgTime(`${minutes}m`);
+            }
+        } catch (e) {
+            console.error("Failed to fetch average time", e);
+        }
+    };
+
+    const fetchPatients = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+
+            // Fetch patients pending diagnosis with their latest params included
+            const patientsData = await patientsApi.getPendingDiagnosis();
+            setPatients(patientsData);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     if (!isAuthenticated || user?.role !== 'medecin') {
         return null;
     }
 
-    const getPatientAlertCount = (patientId: number) => {
-        const params = generatePatientHistory(patientId, 1)[0];
+    const getPatientAlertCount = (patient: PatientWithParams) => {
+        const params = patient.latestParams;
+        if (!params) return 0;
+
         let alerts = 0;
         if (params.temperature < 36.5 || params.temperature > 37.5) alerts++;
         if (params.pressionArterielleSystolique > 140) alerts++;
         if (params.frequenceFoetale < 110 || params.frequenceFoetale > 160) alerts++;
+        if (params.glycemie && params.glycemie > 7.0) alerts++;
         return alerts;
     };
+
+    const getLatestParams = (patient: PatientWithParams): Parametres | null => {
+        return patient.latestParams || null;
+    };
+
+    if (loading) {
+        return (
+            <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+                <Navigation />
+                <div className="max-w-6xl mx-auto px-4 py-20 text-center">
+                    <Loader2 className="w-12 h-12 text-primary-600 animate-spin mx-auto mb-4" />
+                    <p className="text-gray-600 dark:text-gray-400">Chargement des patients...</p>
+                </div>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+                <Navigation />
+                <div className="max-w-6xl mx-auto px-4 py-8">
+                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
+                        <p className="text-red-700 dark:text-red-400 mb-4">{error}</p>
+                        <button onClick={fetchPatients} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            Réessayer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -42,13 +121,22 @@ export default function MedecinDashboard() {
 
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {/* Header */}
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                        Espace Médecin
-                    </h1>
-                    <p className="text-gray-600 dark:text-gray-400 mt-1">
-                        Bienvenue, Dr. {user?.prenom} {user?.nom}
-                    </p>
+                <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+                            Espace Médecin
+                        </h1>
+                        <p className="text-gray-600 dark:text-gray-400 mt-1">
+                            Bienvenue, Dr. {user?.prenom} {user?.nom}
+                        </p>
+                    </div>
+                    <Link
+                        href="/medecin/historique"
+                        className="inline-flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors shadow-lg shadow-primary-600/20"
+                    >
+                        <Clock className="w-5 h-5 mr-2" />
+                        Historique des diagnostics
+                    </Link>
                 </div>
 
                 {/* Stats */}
@@ -72,7 +160,7 @@ export default function MedecinDashboard() {
                             <div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Avec Alertes</p>
                                 <p className="text-3xl font-bold text-gray-900 dark:text-white">
-                                    {patients.filter(p => getPatientAlertCount(p.id) > 0).length}
+                                    {patients.filter(p => getPatientAlertCount(p) > 0).length}
                                 </p>
                             </div>
                         </div>
@@ -84,7 +172,7 @@ export default function MedecinDashboard() {
                             </div>
                             <div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Temps Moyen</p>
-                                <p className="text-2xl font-bold text-gray-900 dark:text-white">~2h</p>
+                                <p className="text-2xl font-bold text-gray-900 dark:text-white">{avgTime}</p>
                             </div>
                         </div>
                     </div>
@@ -114,75 +202,95 @@ export default function MedecinDashboard() {
                     ) : (
                         <div className="divide-y divide-gray-100 dark:divide-gray-700">
                             {patients.map((patient) => {
-                                const alertCount = getPatientAlertCount(patient.id);
-                                const latestParams = generatePatientHistory(patient.id, 1)[0];
+                                const alertCount = getPatientAlertCount(patient);
+                                const latestParams = getLatestParams(patient);
+                                const isLocked = latestParams?.verrouilleParMedecinId != null && latestParams.verrouilleParMedecinId !== user?.id;
 
                                 return (
-                                    <Link
-                                        key={patient.id}
-                                        href={`/medecin/patient/${patient.id}`}
-                                        className="flex items-center justify-between p-6 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors group"
-                                    >
-                                        <div className="flex items-center space-x-4">
-                                            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${alertCount > 0
-                                                    ? 'bg-red-100 dark:bg-red-900/30'
-                                                    : 'bg-blue-100 dark:bg-blue-900/30'
-                                                }`}>
-                                                <User className={`w-7 h-7 ${alertCount > 0
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-blue-600 dark:text-blue-400'
-                                                    }`} />
-                                            </div>
-                                            <div>
-                                                <div className="flex items-center space-x-3">
-                                                    <p className="font-bold text-gray-900 dark:text-white text-lg">
-                                                        {patient.identifiantPatient}
-                                                    </p>
-                                                    {alertCount > 0 && (
-                                                        <span className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-xs rounded-full font-medium">
-                                                            {alertCount} alerte{alertCount > 1 ? 's' : ''}
-                                                        </span>
+                                    <div key={patient.id} className="relative">
+                                        <Link
+                                            href={isLocked ? '#' : `/medecin/patient/${patient.id}`}
+                                            className={`flex items-center justify-between p-6 transition-colors group
+                                                ${isLocked
+                                                    ? 'bg-gray-50 dark:bg-gray-800/50 opacity-60 cursor-not-allowed'
+                                                    : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'
+                                                }`}
+                                            onClick={(e) => isLocked && e.preventDefault()}
+                                        >
+                                            <div className="flex items-center space-x-4">
+                                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${isLocked ? 'bg-gray-200 dark:bg-gray-700' :
+                                                    alertCount > 0
+                                                        ? 'bg-red-100 dark:bg-red-900/30'
+                                                        : 'bg-blue-100 dark:bg-blue-900/30'
+                                                    }`}>
+                                                    {isLocked ? (
+                                                        <Lock className="w-7 h-7 text-gray-500" />
+                                                    ) : (
+                                                        <User className={`w-7 h-7 ${alertCount > 0
+                                                            ? 'text-red-600 dark:text-red-400'
+                                                            : 'text-blue-600 dark:text-blue-400'
+                                                            }`} />
                                                     )}
                                                 </div>
-                                                <div className="flex items-center space-x-4 mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                                    <span>{patient.age} ans</span>
-                                                    <span>•</span>
-                                                    <span>{patient.semaineGrossesse} SA</span>
-                                                    <span>•</span>
-                                                    <span className="flex items-center">
-                                                        <MapPin className="w-3 h-3 mr-1" />
-                                                        {patient.dispositif.nomCentreDeSante}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center space-x-6">
-                                            {/* Mini vitals */}
-                                            <div className="hidden md:flex space-x-4 text-sm">
-                                                <div className={`px-3 py-1 rounded-lg ${latestParams.temperature > 37.5 || latestParams.temperature < 36.5
-                                                        ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                                                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-                                                    }`}>
-                                                    {latestParams.temperature.toFixed(1)}°C
-                                                </div>
-                                                <div className={`px-3 py-1 rounded-lg ${latestParams.pressionArterielleSystolique > 140
-                                                        ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                                                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-                                                    }`}>
-                                                    {latestParams.pressionArterielleSystolique}/{latestParams.pressionArterielleDiastolique}
-                                                </div>
-                                                <div className={`px-3 py-1 rounded-lg ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
-                                                        ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
-                                                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
-                                                    }`}>
-                                                    {latestParams.frequenceFoetale} bpm
+                                                <div>
+                                                    <div className="flex items-center space-x-3">
+                                                        <p className="font-bold text-gray-900 dark:text-white text-lg">
+                                                            {patient.identifiantPatient}
+                                                        </p>
+                                                        {isLocked && (
+                                                            <span className="px-2 py-1 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs rounded-full font-medium flex items-center">
+                                                                <Lock className="w-3 h-3 mr-1" />
+                                                                Verrouillé (Consultation en cours)
+                                                            </span>
+                                                        )}
+                                                        {!isLocked && alertCount > 0 && (
+                                                            <span className="px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400 text-xs rounded-full font-medium">
+                                                                {alertCount} alerte{alertCount > 1 ? 's' : ''}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex items-center space-x-4 mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                                        <span>{patient.age} ans</span>
+                                                        <span>•</span>
+                                                        <span>{patient.semaineGrossesse} SA</span>
+                                                        <span>•</span>
+                                                        <span className="flex items-center">
+                                                            <MapPin className="w-3 h-3 mr-1" />
+                                                            {patient.dispositif.nomCentreDeSante}
+                                                        </span>
+                                                    </div>
                                                 </div>
                                             </div>
 
-                                            <ChevronRight className="w-5 h-5 text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-200 transition-colors" />
-                                        </div>
-                                    </Link>
+                                            <div className="flex items-center space-x-6">
+                                                {/* Mini vitals */}
+                                                {!isLocked && latestParams && (
+                                                    <div className="hidden md:flex space-x-4 text-sm">
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.temperature > 37.5 || latestParams.temperature < 36.5
+                                                            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                                                            }`}>
+                                                            {latestParams.temperature.toFixed(1)}°C
+                                                        </div>
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.pressionArterielleSystolique > 140
+                                                            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                                                            }`}>
+                                                            {latestParams.pressionArterielleSystolique}/{latestParams.pressionArterielleDiastolique}
+                                                        </div>
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
+                                                            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
+                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+                                                            }`}>
+                                                            {latestParams.frequenceFoetale} bpm
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                <ChevronRight className={`w-5 h-5 transition-colors ${isLocked ? 'text-gray-300' : 'text-gray-400 group-hover:text-gray-600'}`} />
+                                            </div>
+                                        </Link>
+                                    </div>
                                 );
                             })}
                         </div>

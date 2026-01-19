@@ -63,6 +63,17 @@ export const diagnosticApi = {
 export const medecinApi = {
     getAll: () => api.get<Medecin[]>('/medecins'),
     getById: (id: number) => api.get<Medecin>(`/medecins/${id}`),
+    update: (id: number, data: Partial<Medecin>) => api.put<Medecin>(`/medecins/${id}`, data),
+};
+
+// Auth API (Password Reset)
+export const authApi = {
+    forgotPassword: (email: string) =>
+        api.post('/auth/forgot-password', { email }),
+    verifyCode: (email: string, code: string) =>
+        api.post<boolean>('/auth/verify-code', { email, code }),
+    resetPassword: (email: string, code: string, newPassword: string) =>
+        api.post('/auth/reset-password', { email, code, newPassword }),
 };
 
 export default api;

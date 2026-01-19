@@ -11,7 +11,8 @@ import {
     LogOut,
     ChevronLeft,
     ChevronRight,
-    Settings
+    Settings,
+    Stethoscope
 } from 'lucide-react';
 import { useState } from 'react';
 import { ThemeToggle } from './ThemeToggle';
@@ -25,6 +26,7 @@ interface SidebarLink {
 const adminLinks: SidebarLink[] = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/admin/medecins', label: 'Médecins', icon: Users },
+    { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope },
     { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity },
     { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
 ];

@@ -5,7 +5,7 @@ import {
     LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
     ResponsiveContainer, Area, AreaChart, ReferenceLine
 } from 'recharts';
-import { Activity, Heart, Thermometer, TrendingUp, TrendingDown, Scale, BarChart3 } from 'lucide-react';
+import { Activity, Heart, Thermometer, TrendingUp, TrendingDown, Scale, BarChart3, Droplet } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { Parametres } from '@/lib/mockData';
@@ -15,7 +15,7 @@ interface PatientParametersChartProps {
     patientAge?: number;
 }
 
-type ParameterKey = 'temperature' | 'poidsPatient' | 'pressionArterielleSystolique' | 'pressionArterielleDiastolique' | 'frequenceFoetale';
+type ParameterKey = 'temperature' | 'poidsPatient' | 'pressionArterielleSystolique' | 'pressionArterielleDiastolique' | 'frequenceFoetale' | 'glycemie';
 
 interface ParameterConfig {
     key: ParameterKey;
@@ -49,6 +49,17 @@ const PARAMETERS: ParameterConfig[] = [
         color: '#22c55e',
         colorDark: '#4ade80',
         icon: <Scale className="w-4 h-4" />,
+    },
+    {
+        key: 'glycemie',
+        label: 'Glycémie',
+        shortLabel: 'Glyc',
+        unit: 'mmol/L',
+        color: '#06b6d4',
+        colorDark: '#22d3ee',
+        icon: <Droplet className="w-4 h-4" />,
+        normalMin: 4.0,
+        normalMax: 7.0,
     },
     {
         key: 'pressionArterielleSystolique',
@@ -99,6 +110,7 @@ export default function PatientParametersChart({ parametres, patientAge }: Patie
         pressionArterielleSystolique: p.pressionArterielleSystolique,
         pressionArterielleDiastolique: p.pressionArterielleDiastolique,
         frequenceFoetale: p.frequenceFoetale,
+        glycemie: p.glycemie,
     }));
 
     const toggleParam = (key: ParameterKey) => {
@@ -172,8 +184,8 @@ export default function PatientParametersChart({ parametres, patientAge }: Patie
                     <button
                         onClick={() => setChartType('area')}
                         className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${chartType === 'area'
-                                ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-                                : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                            ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
+                            : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                             }`}
                     >
                         Aire
@@ -181,8 +193,8 @@ export default function PatientParametersChart({ parametres, patientAge }: Patie
                     <button
                         onClick={() => setChartType('line')}
                         className={`px-3 py-1.5 text-sm font-medium rounded-md transition-all ${chartType === 'line'
-                                ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-                                : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                            ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
+                            : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
                             }`}
                     >
                         Ligne

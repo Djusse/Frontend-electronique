@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
+import { useAuth } from '@/lib/AuthContext';
 import { StarfieldBackground } from '@/components/StarfieldBackground';
 import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { ScrollAnimation } from '@/components/ScrollAnimation';
@@ -19,6 +20,7 @@ const animatedBenefits = [
 ];
 
 export default function HomePage() {
+    const { user, isAuthenticated } = useAuth();
     const [currentBenefitIndex, setCurrentBenefitIndex] = useState(0);
     const [isAnimating, setIsAnimating] = useState(false);
 
@@ -110,19 +112,35 @@ export default function HomePage() {
 
                         {/* CTA Buttons - Premium Design */}
                         <div className="flex flex-wrap justify-center gap-5">
-                            <Link
-                                href="/login"
-                                className="group relative inline-flex items-center px-10 py-5 overflow-hidden rounded-2xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
-                            >
-                                {/* Gradient Background */}
-                                <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-2xl"></span>
-                                {/* Shine Effect */}
-                                <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
-                                <span className="relative flex items-center text-white">
-                                    <span>Commencer Maintenant</span>
-                                    <ChevronRight className="ml-2 w-6 h-6 group-hover:translate-x-2 transition-transform" />
-                                </span>
-                            </Link>
+                            {isAuthenticated && user?.role === 'medecin' ? (
+                                <Link
+                                    href="/medecin"
+                                    className="group relative inline-flex items-center px-10 py-5 overflow-hidden rounded-2xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
+                                >
+                                    {/* Gradient Background */}
+                                    <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-2xl"></span>
+                                    {/* Shine Effect */}
+                                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
+                                    <span className="relative flex items-center text-white">
+                                        <span>Accéder à mon espace</span>
+                                        <ChevronRight className="ml-2 w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                                    </span>
+                                </Link>
+                            ) : (
+                                <Link
+                                    href="/login"
+                                    className="group relative inline-flex items-center px-10 py-5 overflow-hidden rounded-2xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
+                                >
+                                    {/* Gradient Background */}
+                                    <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-2xl"></span>
+                                    {/* Shine Effect */}
+                                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
+                                    <span className="relative flex items-center text-white">
+                                        <span>Commencer Maintenant</span>
+                                        <ChevronRight className="ml-2 w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                                    </span>
+                                </Link>
+                            )}
                             <Link
                                 href="#solution"
                                 className="group inline-flex items-center px-10 py-5 bg-white/80 dark:bg-white/10 backdrop-blur-md border-2 border-gray-200 dark:border-white/30 text-gray-800 dark:text-white font-bold text-lg rounded-2xl hover:bg-white hover:dark:bg-white/20 transition-all duration-300 hover:scale-105 shadow-lg"
@@ -647,13 +665,23 @@ export default function HomePage() {
                         <p className="text-xl text-white/80 mb-8">
                             Connectez-vous pour accéder à votre espace dédié
                         </p>
-                        <Link
-                            href="/login"
-                            className="inline-flex items-center px-10 py-4 bg-white text-primary-600 font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
-                        >
-                            <span>Accéder à la plateforme</span>
-                            <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                        </Link>
+                        {isAuthenticated && user?.role === 'medecin' ? (
+                            <Link
+                                href="/medecin"
+                                className="inline-flex items-center px-10 py-4 bg-white text-primary-600 font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
+                            >
+                                <span>Accéder à mon espace</span>
+                                <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                            </Link>
+                        ) : (
+                            <Link
+                                href="/login"
+                                className="inline-flex items-center px-10 py-4 bg-white text-primary-600 font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 group"
+                            >
+                                <span>Accéder à la plateforme</span>
+                                <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                            </Link>
+                        )}
                     </ScrollAnimation>
                 </div>
             </section>

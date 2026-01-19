@@ -1,41 +1,111 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { AdminSidebar } from '@/components/AdminSidebar';
-import { getStatistics, mockMedecins, mockDispositifs, mockRecentDiagnostics } from '@/lib/mockData';
+import { Medecin, Dispositif } from '@/lib/mockData';
+import { statistiquesApi, medecinsApi, dispositifsApi } from '@/lib/adminApi';
 import {
     BarChart3, TrendingUp, Users, Activity,
-    Calendar, Clock, CheckCircle, Heart
+    Calendar, Clock, CheckCircle, Heart, Loader2, AlertTriangle
 } from 'lucide-react';
+
+interface Stats {
+    totalDiagnostics: number;
+    tauxReponse: number;
+    tempsReponseMoyen: string;
+    totalPatients: number;
+    diagnosticsAujourdHui: number;
+    diagnosticsCetteSemaine: number;
+    diagnosticsCeMois: number;
+    parametresEnAttente: number;
+    totalParametres: number;
+}
 
 export default function StatistiquesPage() {
     const { user, isAuthenticated } = useAuth();
     const router = useRouter();
-    const stats = getStatistics();
+    const [stats, setStats] = useState<Stats | null>(null);
+    const [medecins, setMedecins] = useState<Medecin[]>([]);
+    const [dispositifs, setDispositifs] = useState<Dispositif[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!isAuthenticated || user?.role !== 'admin') {
             router.push('/login');
+            return;
         }
+        fetchData();
     }, [isAuthenticated, user, router]);
+
+    const fetchData = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const [statsData, medecinData, disposData] = await Promise.all([
+                statistiquesApi.getAll(),
+                medecinsApi.getAll(),
+                dispositifsApi.getAll()
+            ]);
+            setStats(statsData);
+            setMedecins(medecinData);
+            setDispositifs(disposData);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     if (!isAuthenticated || user?.role !== 'admin') {
         return null;
     }
 
+    if (loading || !stats) {
+        return (
+            <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+                <AdminSidebar />
+                <main className="ml-64 p-8 flex items-center justify-center">
+                    <div className="flex flex-col items-center space-y-4">
+                        <Loader2 className="w-12 h-12 text-primary-600 animate-spin" />
+                        <p className="text-gray-600 dark:text-gray-400">Chargement des statistiques...</p>
+                    </div>
+                </main>
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+                <AdminSidebar />
+                <main className="ml-64 p-8">
+                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
+                        <p className="text-red-700 dark:text-red-400 mb-4">{error}</p>
+                        <button onClick={fetchData} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            Réessayer
+                        </button>
+                    </div>
+                </main>
+            </div>
+        );
+    }
+
     // Classement des médecins
-    const topMedecins = [...mockMedecins]
+    const topMedecins = [...medecins]
         .sort((a, b) => b.nombreDiagnostics - a.nombreDiagnostics)
         .slice(0, 5);
 
     // Dispositifs par statut
     const dispositifsParStatut = {
-        actif: mockDispositifs.filter(d => d.statut === 'actif').length,
-        maintenance: mockDispositifs.filter(d => d.statut === 'maintenance').length,
-        inactif: mockDispositifs.filter(d => d.statut === 'inactif').length
+        actif: dispositifs.filter(d => d.statut === 'actif').length,
+        maintenance: dispositifs.filter(d => d.statut === 'maintenance').length,
+        inactif: dispositifs.filter(d => d.statut === 'inactif').length
     };
+
+    const totalDispositifs = dispositifs.length || 1; // Avoid division by zero
 
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -101,7 +171,7 @@ export default function StatistiquesPage() {
                 </div>
 
                 {/* Graphiques de période */}
-                <div className="grid md:grid-cols-3 gap-6 mb-8">
+                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                     <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white">
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="font-semibold">Aujourd&apos;hui</h3>
@@ -140,6 +210,19 @@ export default function StatistiquesPage() {
                         </div>
                         <p className="text-xs text-purple-200 mt-1">Objectif: 400</p>
                     </div>
+
+                    <div className="bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl p-6 text-white">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-semibold">En Attente</h3>
+                            <AlertTriangle className="w-5 h-5 opacity-80" />
+                        </div>
+                        <p className="text-5xl font-bold">{stats.parametresEnAttente}</p>
+                        <p className="text-red-100 mt-2">paramètres sans diagnostic</p>
+                        <div className="mt-4 h-2 bg-red-400/30 rounded-full">
+                            <div className="h-full bg-white rounded-full" style={{ width: `${stats.totalParametres > 0 ? ((stats.totalParametres - stats.parametresEnAttente) / stats.totalParametres) * 100 : 0}%` }}></div>
+                        </div>
+                        <p className="text-xs text-red-200 mt-1">Sur {stats.totalParametres} total</p>
+                    </div>
                 </div>
 
                 <div className="grid lg:grid-cols-2 gap-8">
@@ -162,9 +245,9 @@ export default function StatistiquesPage() {
                                         <div className="flex items-center justify-between mb-2">
                                             <div className="flex items-center space-x-3">
                                                 <span className={`w-8 h-8 flex items-center justify-center rounded-full font-bold ${index === 0 ? 'bg-yellow-100 text-yellow-600' :
-                                                        index === 1 ? 'bg-gray-100 text-gray-600' :
-                                                            index === 2 ? 'bg-orange-100 text-orange-600' :
-                                                                'bg-gray-50 text-gray-500'
+                                                    index === 1 ? 'bg-gray-100 text-gray-600' :
+                                                        index === 2 ? 'bg-orange-100 text-orange-600' :
+                                                            'bg-gray-50 text-gray-500'
                                                     }`}>
                                                     {index + 1}
                                                 </span>
@@ -195,7 +278,7 @@ export default function StatistiquesPage() {
                                 <Activity className="w-5 h-5 mr-2" />
                                 Dispositifs par Statut
                             </h2>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">{mockDispositifs.length} dispositifs déployés</p>
+                            <p className="text-sm text-gray-500 dark:text-gray-400">{dispositifs.length} dispositifs déployés</p>
                         </div>
                         <div className="p-6">
                             <div className="flex justify-center mb-8">
@@ -209,7 +292,7 @@ export default function StatistiquesPage() {
                                             fill="none"
                                             stroke="#22c55e"
                                             strokeWidth="12"
-                                            strokeDasharray={`${(dispositifsParStatut.actif / mockDispositifs.length) * 251.2} 251.2`}
+                                            strokeDasharray={`${(dispositifsParStatut.actif / totalDispositifs) * 251.2} 251.2`}
                                             strokeDashoffset="0"
                                             transform="rotate(-90 50 50)"
                                         />
@@ -219,14 +302,14 @@ export default function StatistiquesPage() {
                                             fill="none"
                                             stroke="#eab308"
                                             strokeWidth="12"
-                                            strokeDasharray={`${(dispositifsParStatut.maintenance / mockDispositifs.length) * 251.2} 251.2`}
-                                            strokeDashoffset={`${-(dispositifsParStatut.actif / mockDispositifs.length) * 251.2}`}
+                                            strokeDasharray={`${(dispositifsParStatut.maintenance / totalDispositifs) * 251.2} 251.2`}
+                                            strokeDashoffset={`${-(dispositifsParStatut.actif / totalDispositifs) * 251.2}`}
                                             transform="rotate(-90 50 50)"
                                         />
                                     </svg>
                                     <div className="absolute inset-0 flex items-center justify-center">
                                         <div className="text-center">
-                                            <p className="text-3xl font-bold text-gray-900 dark:text-white">{mockDispositifs.length}</p>
+                                            <p className="text-3xl font-bold text-gray-900 dark:text-white">{totalDispositifs}</p>
                                             <p className="text-xs text-gray-500">total</p>
                                         </div>
                                     </div>

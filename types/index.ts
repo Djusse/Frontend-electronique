@@ -17,6 +17,8 @@ export interface Medecin {
     nom: string;
     prenom: string;
     email: string;
+    specialite?: string;
+    numeroCarteIdentite?: string;
     tel?: string;
     statut: string;
     dateInscription: string;

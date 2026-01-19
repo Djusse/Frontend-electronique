@@ -9,6 +9,7 @@ import ExplanationChart from '@/components/ExplanationChart';
 import RecommendationsList from '@/components/RecommendationsList';
 import PatientHistory from '@/components/PatientHistory';
 import AIRatingStars from '@/components/AIRatingStars';
+import { useToast } from '@/lib/ToastContext';
 import { ArrowLeft, CheckCircle, XCircle, Loader2, AlertTriangle } from 'lucide-react';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
@@ -23,6 +24,7 @@ export default function DiagnosticIADetailPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [validating, setValidating] = useState(false);
+    const { showToast } = useToast();
 
     useEffect(() => {
         fetchDiagnostic();
@@ -67,9 +69,9 @@ export default function DiagnosticIADetailPage() {
 
             // Recharger le diagnostic
             await fetchDiagnostic();
-            alert(isValid ? 'Diagnostic validé avec succès' : 'Diagnostic rejeté');
+            showToast(isValid ? 'Diagnostic validé avec succès' : 'Diagnostic rejeté', isValid ? 'success' : 'warning');
         } catch (err: any) {
-            alert('Erreur lors de la validation: ' + (err.response?.data?.message || err.message));
+            showToast('Erreur lors de la validation: ' + (err.response?.data?.message || err.message), 'error');
         } finally {
             setValidating(false);
         }

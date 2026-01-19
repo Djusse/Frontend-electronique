@@ -5,67 +5,108 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 type UserRole = 'admin' | 'medecin' | null;
 
 interface User {
+    id: number;
     role: UserRole;
     username: string;
     nom?: string;
     prenom?: string;
+    email?: string;
+    specialite?: string;
+    telephone?: string;
 }
 
 interface AuthContextType {
     user: User | null;
-    login: (username: string, password: string) => boolean;
+    login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
     logout: () => void;
     isAuthenticated: boolean;
+    isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [mounted, setMounted] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
         setMounted(true);
-        // Vérifier si un utilisateur est déjà connecté
-        const savedUser = localStorage.getItem('user');
-        if (savedUser) {
-            setUser(JSON.parse(savedUser));
+        // 1. Check session storage (admin or current session)
+        const sessionUser = sessionStorage.getItem('user');
+        if (sessionUser) {
+            setUser(JSON.parse(sessionUser));
+            return;
+        }
+
+        // 2. Check local storage (persisted medecin)
+        const localUser = localStorage.getItem('user');
+        if (localUser) {
+            setUser(JSON.parse(localUser));
         }
     }, []);
 
-    const login = (username: string, password: string): boolean => {
-        // Login Admin
-        if (username === 'admin' && password === 'admin') {
-            const adminUser: User = {
-                role: 'admin',
-                username: 'admin',
-                nom: 'Administrateur',
-                prenom: 'Système'
-            };
-            setUser(adminUser);
-            localStorage.setItem('user', JSON.stringify(adminUser));
-            return true;
-        }
+    const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+        setIsLoading(true);
 
-        // Login Médecin
-        if (username === 'medecin' && password === 'medecin') {
-            const medecinUser: User = {
-                role: 'medecin',
-                username: 'medecin',
-                nom: 'Mbarga',
-                prenom: 'Jean-Pierre'
-            };
-            setUser(medecinUser);
-            localStorage.setItem('user', JSON.stringify(medecinUser));
-            return true;
-        }
+        try {
+            const response = await fetch(`${API_URL}/auth/login`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    email: email,
+                    motDePasse: password
+                }),
+            });
 
-        return false;
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const errorMessage = errorData.message || 'Email ou mot de passe incorrect';
+                setIsLoading(false);
+                return { success: false, error: errorMessage };
+            }
+
+            const data = await response.json();
+
+            const loggedInUser: User = {
+                id: data.id,
+                role: data.role as UserRole,
+                username: data.email,
+                nom: data.nom,
+                prenom: data.prenom,
+                email: data.email,
+                specialite: data.specialite,
+                telephone: data.telephone
+            };
+
+            setUser(loggedInUser);
+
+            // Logic: Admins -> Session Storage (Cleared on close)
+            //        Medecins -> Local Storage (Persisted)
+            if (loggedInUser.role === 'admin') {
+                sessionStorage.setItem('user', JSON.stringify(loggedInUser));
+            } else {
+                localStorage.setItem('user', JSON.stringify(loggedInUser));
+            }
+
+            setIsLoading(false);
+            return { success: true };
+
+        } catch (error) {
+            console.error('Erreur de connexion:', error);
+            setIsLoading(false);
+            return { success: false, error: 'Erreur de connexion au serveur' };
+        }
     };
 
     const logout = () => {
         setUser(null);
         localStorage.removeItem('user');
+        sessionStorage.removeItem('user');
     };
 
     if (!mounted) {
@@ -73,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     return (
-        <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user }}>
+        <AuthContext.Provider value={{ user, login, logout, isAuthenticated: !!user, isLoading }}>
             {children}
         </AuthContext.Provider>
     );
@@ -86,3 +127,4 @@ export function useAuth() {
     }
     return context;
 }
+
