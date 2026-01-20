@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { PhoneInput, isValidInternationalPhone } from '@/components/PhoneInput';
 
 export default function MedecinsPage() {
     const { user, isAuthenticated } = useAuth();
@@ -41,7 +42,7 @@ export default function MedecinsPage() {
 
     // Fetch medecins on component mount
     useEffect(() => {
-        if (!isAuthenticated || user?.role !== 'admin') {
+        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
             router.push('/login');
             return;
         }
@@ -52,7 +53,8 @@ export default function MedecinsPage() {
         try {
             setLoading(true);
             setError(null);
-            const data = await medecinsApi.getAll();
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
+            const data = await medecinsApi.getAll(adminId);
             setMedecins(data);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
@@ -62,7 +64,7 @@ export default function MedecinsPage() {
         }
     };
 
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
         return null;
     }
 
@@ -123,6 +125,11 @@ export default function MedecinsPage() {
             return;
         }
 
+        if (editFormData.tel && !isValidInternationalPhone(editFormData.tel)) {
+            showToast('Numéro de téléphone invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
         try {
             setSaving(true);
             const updated = await medecinsApi.update(selectedMedecin.id, {
@@ -151,8 +158,14 @@ export default function MedecinsPage() {
             return;
         }
 
+        if (newMedecin.tel && !isValidInternationalPhone(newMedecin.tel)) {
+            showToast('Numéro de téléphone invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
         try {
             setSaving(true);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
             const created = await medecinsApi.create({
                 nom: newMedecin.nom,
                 prenom: newMedecin.prenom,
@@ -160,7 +173,8 @@ export default function MedecinsPage() {
                 tel: newMedecin.tel,
                 genre: newMedecin.genre || undefined,
                 specialite: newMedecin.specialite || undefined,
-                numeroCarteIdentite: newMedecin.numeroCarteIdentite
+                numeroCarteIdentite: newMedecin.numeroCarteIdentite,
+                administrateurId: adminId
             });
             setMedecins(prev => [...prev, created]);
             setNewMedecin({ nom: '', prenom: '', email: '', tel: '', genre: '', specialite: '', numeroCarteIdentite: '' });
@@ -345,10 +359,10 @@ export default function MedecinsPage() {
                                         <td className="px-6 py-4">
                                             <div className="flex items-center space-x-4">
                                                 <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-sm ${medecin.statut === 'actif'
-                                                        ? 'bg-gradient-to-br from-primary-500 to-accent-500'
-                                                        : medecin.statut === 'suspendu'
-                                                            ? 'bg-yellow-500'
-                                                            : 'bg-gray-400'
+                                                    ? 'bg-gradient-to-br from-primary-500 to-accent-500'
+                                                    : medecin.statut === 'suspendu'
+                                                        ? 'bg-yellow-500'
+                                                        : 'bg-gray-400'
                                                     }`}>
                                                     {medecin.prenom[0]}{medecin.nom[0]}
                                                 </div>
@@ -381,10 +395,10 @@ export default function MedecinsPage() {
                                                 value={medecin.statut}
                                                 onChange={(e) => changeStatus(medecin.id, e.target.value as 'actif' | 'inactif' | 'suspendu')}
                                                 className={`px-3 py-1.5 rounded-full text-xs font-medium border-0 cursor-pointer focus:ring-2 focus:ring-offset-2 ${medecin.statut === 'actif'
-                                                        ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 focus:ring-green-500'
-                                                        : medecin.statut === 'suspendu'
-                                                            ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 focus:ring-yellow-500'
-                                                            : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 focus:ring-gray-500'
+                                                    ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 focus:ring-green-500'
+                                                    : medecin.statut === 'suspendu'
+                                                        ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 focus:ring-yellow-500'
+                                                        : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 focus:ring-gray-500'
                                                     }`}
                                             >
                                                 <option value="actif">Actif</option>
@@ -505,6 +519,7 @@ export default function MedecinsPage() {
                                     value={newMedecin.tel}
                                     onChange={(e) => setNewMedecin({ ...newMedecin, tel: e.target.value })}
                                     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                    placeholder="+237 6XX XX XX XX"
                                 />
                             </div>
                             <div>
@@ -546,9 +561,13 @@ export default function MedecinsPage() {
                             <button onClick={() => setShowAddModal(false)} className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
                                 Annuler
                             </button>
-                            <button onClick={addMedecin} className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
-                                <Save className="w-4 h-4" />
-                                <span>Enregistrer</span>
+                            <button
+                                onClick={addMedecin}
+                                disabled={saving}
+                                className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                                <span>{saving ? 'Enregistrement...' : 'Enregistrer'}</span>
                             </button>
                         </div>
                     </div>
@@ -735,6 +754,7 @@ export default function MedecinsPage() {
                                         value={editFormData.tel}
                                         onChange={(e) => setEditFormData({ ...editFormData, tel: e.target.value })}
                                         className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
+                                        placeholder="+237 6XX XX XX XX"
                                     />
                                 </div>
                                 <div>

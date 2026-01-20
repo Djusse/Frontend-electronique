@@ -28,6 +28,8 @@ export default function DispositifsPage() {
     const [showActivateModal, setShowActivateModal] = useState(false);
     const [activationInfirmierId, setActivationInfirmierId] = useState('');
     const [deviceToActivate, setDeviceToActivate] = useState<Dispositif | null>(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteId, setDeleteId] = useState<number | null>(null);
     const [newInfirmier, setNewInfirmier] = useState({
         nom: '',
         prenom: '',
@@ -55,7 +57,7 @@ export default function DispositifsPage() {
     });
 
     useEffect(() => {
-        if (!isAuthenticated || user?.role !== 'admin') {
+        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
             router.push('/login');
             return;
         }
@@ -66,9 +68,10 @@ export default function DispositifsPage() {
         try {
             setLoading(true);
             setError(null);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
             const [disposData, infData] = await Promise.all([
-                dispositifsApi.getAll(),
-                infirmiersApi.getAll()
+                dispositifsApi.getAll(adminId),
+                infirmiersApi.getAll(adminId)
             ]);
             setDispositifs(disposData);
             setInfirmiers(infData);
@@ -79,7 +82,7 @@ export default function DispositifsPage() {
         }
     };
 
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
         return null;
     }
 
@@ -107,7 +110,7 @@ export default function DispositifsPage() {
         }
     };
 
-    const changeStatus = async (id: number, newStatus: 'actif' | 'inactif' | 'maintenance') => {
+    const changeStatus = async (id: number, newStatus: 'actif' | 'inactif' | 'maintenance' | 'en_attente') => {
         try {
             setSaving(true);
             await dispositifsApi.updateStatut(id, newStatus);
@@ -125,15 +128,22 @@ export default function DispositifsPage() {
         }
     };
 
-    const deleteDispositif = async (id: number) => {
-        if (!confirm('Êtes-vous sûr de vouloir supprimer ce dispositif ?')) return;
+    const confirmDelete = (id: number) => {
+        setDeleteId(id);
+        setShowDeleteModal(true);
+    };
+
+    const handleDelete = async () => {
+        if (!deleteId) return;
 
         try {
             setSaving(true);
-            await dispositifsApi.delete(id);
-            setDispositifs(prev => prev.filter(d => d.id !== id));
+            await dispositifsApi.delete(deleteId);
+            setDispositifs(prev => prev.filter(d => d.id !== deleteId));
             setSelectedDispositif(null);
             showToast('Dispositif supprimé avec succès', 'success');
+            setShowDeleteModal(false);
+            setDeleteId(null);
         } catch (err) {
             showToast('Erreur: ' + (err instanceof Error ? err.message : 'Erreur inconnue'), 'error');
         } finally {
@@ -189,13 +199,15 @@ export default function DispositifsPage() {
 
         try {
             setSaving(true);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
             const created = await dispositifsApi.create({
                 codeDispositif: newDispositif.codeDispositif,
                 devEUI: newDispositif.devEUI || undefined,
                 nomCentreDeSante: newDispositif.nomCentreDeSante,
                 localisation: newDispositif.localisation,
                 contact: newDispositif.contact,
-                infirmierLocalId: newDispositif.infirmierId ? parseInt(newDispositif.infirmierId) : undefined
+                infirmierLocalId: newDispositif.infirmierId ? parseInt(newDispositif.infirmierId) : undefined,
+                administrateurId: adminId
             });
             setDispositifs(prev => [...prev, created]);
             setNewDispositif({ codeDispositif: '', devEUI: '', infirmierId: '', nomCentreDeSante: '', localisation: '', contact: '' });
@@ -220,18 +232,41 @@ export default function DispositifsPage() {
             return;
         }
 
+        // Validation Format International (+237)
+        const phoneRegex = /^\+237[0-9]{9}$/;
+        // Simple check: starts with +237
+        if (!newInfirmier.telephone1.startsWith('+237')) {
+            showToast('Le numéro de téléphone doit commencer par +237 (ex: +237612345678)', 'warning');
+            return;
+        }
+        if (newInfirmier.telephone1.length < 13) { // +237 + 9 digits = 13 chars
+            showToast('Le numéro de téléphone semble trop court (format: +237XXXXXXXXX)', 'warning');
+            return;
+        }
+
         try {
             setCreatingInfirmier(true);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
+
             const created = await infirmiersApi.create({
                 nom: newInfirmier.nom,
                 prenom: newInfirmier.prenom,
                 telephone1: newInfirmier.telephone1,
                 telephone2: newInfirmier.telephone2 || undefined,
-                zoneAffectation: newInfirmier.zoneAffectation
+                zoneAffectation: newInfirmier.zoneAffectation,
+                administrateurId: adminId
             });
+
             // Add to list and auto-select
             setInfirmiers(prev => [...prev, created]);
-            setNewDispositif(prev => ({ ...prev, infirmierId: String(created.id) }));
+
+            // Auto-fill and select
+            setNewDispositif(prev => ({
+                ...prev,
+                infirmierId: String(created.id),
+                contact: created.telephone1 // Auto-fill contact
+            }));
+
             // Reset form and hide
             setNewInfirmier({ nom: '', prenom: '', telephone1: '', telephone2: '', zoneAffectation: '' });
             setShowCreateInfirmier(false);
@@ -495,7 +530,7 @@ export default function DispositifsPage() {
                                                 </button>
                                                 {/* Delete */}
                                                 <button
-                                                    onClick={() => deleteDispositif(dispositif.id)}
+                                                    onClick={() => confirmDelete(dispositif.id)}
                                                     className="w-9 h-9 rounded-lg flex items-center justify-center bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
                                                     title="Supprimer"
                                                 >
@@ -559,7 +594,15 @@ export default function DispositifsPage() {
                                 <div className="flex gap-2">
                                     <select
                                         value={newDispositif.infirmierId}
-                                        onChange={(e) => setNewDispositif({ ...newDispositif, infirmierId: e.target.value })}
+                                        onChange={(e) => {
+                                            const selectedId = e.target.value;
+                                            const selectedInf = infirmiers.find(i => String(i.id) === selectedId);
+                                            setNewDispositif({
+                                                ...newDispositif,
+                                                infirmierId: selectedId,
+                                                contact: selectedInf ? selectedInf.telephone1 : newDispositif.contact
+                                            });
+                                        }}
                                         className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                                     >
                                         <option value="">Sélectionner un infirmier...</option>
@@ -826,6 +869,39 @@ export default function DispositifsPage() {
                                 <CheckCircle className="w-4 h-4" />
                                 <span>Confirmer l'activation</span>
                             </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-sm">
+                        <div className="p-6 text-center">
+                            <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <Trash2 className="w-6 h-6 text-red-600 dark:text-red-400" />
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Confirmer la suppression</h3>
+                            <p className="text-gray-500 dark:text-gray-400 mb-6">
+                                Êtes-vous sûr de vouloir supprimer ce dispositif ? Cette action est irréversible et supprimera toutes les données associées.
+                            </p>
+                            <div className="flex justify-center space-x-3">
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                >
+                                    Annuler
+                                </button>
+                                <button
+                                    onClick={handleDelete}
+                                    disabled={saving}
+                                    className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2"
+                                >
+                                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                                    Supprimer
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

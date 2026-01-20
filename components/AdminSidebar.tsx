@@ -11,7 +11,7 @@ import {
     LogOut,
     ChevronLeft,
     ChevronRight,
-    Settings,
+    Shield,
     Stethoscope
 } from 'lucide-react';
 import { useState } from 'react';
@@ -21,14 +21,16 @@ interface SidebarLink {
     href: string;
     label: string;
     icon: React.ElementType;
+    role?: 'SUPER_ADMIN' | 'ADMIN'; // Updated type
 }
 
 const adminLinks: SidebarLink[] = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/medecins', label: 'Médecins', icon: Users },
-    { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope },
-    { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity },
-    { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
+    { href: '/admin/administrateurs', label: 'Administrateurs', icon: Shield, role: 'SUPER_ADMIN' },
+    { href: '/admin/medecins', label: 'Médecins', icon: Users, role: 'ADMIN' },
+    { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope, role: 'ADMIN' },
+    { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity, role: 'ADMIN' },
+    { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3, role: 'ADMIN' },
 ];
 
 export function AdminSidebar() {
@@ -69,13 +71,15 @@ export function AdminSidebar() {
                     <div className="p-4 border-b border-gray-200 dark:border-gray-700">
                         <div className="flex items-center space-x-3">
                             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold">
-                                A
+                                {user?.nom?.charAt(0) || 'A'}
                             </div>
                             <div>
                                 <p className="font-semibold text-gray-900 dark:text-white text-sm">
                                     {user?.prenom} {user?.nom}
                                 </p>
-                                <p className="text-xs text-gray-500 dark:text-gray-400">Administrateur</p>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    {user?.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Administrateur'}
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -83,25 +87,27 @@ export function AdminSidebar() {
 
                 {/* Navigation */}
                 <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
-                    {adminLinks.map((link) => {
-                        const isActive = pathname === link.href;
-                        const Icon = link.icon;
+                    {adminLinks
+                        .filter(link => !link.role || link.role === user?.role)
+                        .map((link) => {
+                            const isActive = pathname === link.href;
+                            const Icon = link.icon;
 
-                        return (
-                            <Link
-                                key={link.href}
-                                href={link.href}
-                                className={`flex items-center ${collapsed ? 'justify-center' : 'space-x-3'} px-4 py-3 rounded-xl transition-all duration-200 ${isActive
-                                    ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
-                                    : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white'
-                                    }`}
-                                title={collapsed ? link.label : undefined}
-                            >
-                                <Icon className="w-5 h-5 flex-shrink-0" />
-                                {!collapsed && <span className="font-medium">{link.label}</span>}
-                            </Link>
-                        );
-                    })}
+                            return (
+                                <Link
+                                    key={link.href}
+                                    href={link.href}
+                                    className={`flex items-center ${collapsed ? 'justify-center' : 'space-x-3'} px-4 py-3 rounded-xl transition-all duration-200 ${isActive
+                                        ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300'
+                                        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-white'
+                                        }`}
+                                    title={collapsed ? link.label : undefined}
+                                >
+                                    <Icon className="w-5 h-5 flex-shrink-0" />
+                                    {!collapsed && <span className="font-medium">{link.label}</span>}
+                                </Link>
+                            );
+                        })}
                 </nav>
 
                 {/* Bottom section */}

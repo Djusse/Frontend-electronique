@@ -22,18 +22,19 @@ export default function LoginPage() {
 
         const result = await login(email, password);
 
-        if (result.success) {
-            // Récupérer l'utilisateur depuis sessionStorage ou localStorage pour déterminer le rôle
-            const savedUser = sessionStorage.getItem('user') || localStorage.getItem('user');
-            if (savedUser) {
-                const user = JSON.parse(savedUser);
-                if (user.role === 'admin') {
-                    router.push('/admin');
-                } else {
-                    router.push('/medecin');
-                }
+        if (result.success && result.user) {
+            console.log('Login successful. User:', result.user);
+            console.log('Role:', result.user.role);
+
+            if (result.user.role === 'ADMIN' || result.user.role === 'SUPER_ADMIN') {
+                console.log('Redirecting to /admin');
+                router.push('/admin');
+            } else {
+                console.log('Redirecting to /medecin');
+                router.push('/medecin');
             }
         } else {
+            console.log('Login failed:', result.error);
             setError(result.error || 'Identifiants invalides. Veuillez réessayer.');
         }
 

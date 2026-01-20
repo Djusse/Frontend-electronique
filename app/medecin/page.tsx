@@ -58,7 +58,9 @@ export default function MedecinDashboard() {
             setError(null);
 
             // Fetch patients pending diagnosis with their latest params included
-            const patientsData = await patientsApi.getPendingDiagnosis();
+            // Pass adminId if user is a doctor to filter patients by their admin
+            const adminId = user?.role === 'medecin' ? user.administrateurId : undefined;
+            const patientsData = await patientsApi.getPendingDiagnosis(adminId);
             setPatients(patientsData);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');

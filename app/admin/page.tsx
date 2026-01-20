@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { AdminSidebar } from '@/components/AdminSidebar';
-import { medecinsApi, dispositifsApi, infirmiersApi, statistiquesApi } from '@/lib/adminApi';
+import { medecinsApi, dispositifsApi, infirmiersApi, statistiquesApi, DashboardStats } from '@/lib/adminApi';
 import { diagnosticApi } from '@/lib/medecinApi';
 import { Medecin, Dispositif } from '@/lib/mockData';
 import {
@@ -15,22 +15,7 @@ import {
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
-interface DashboardStats {
-    dispositifsActifs: number;
-    totalDispositifs: number;
-    dispositifsEnAttente: number;
-    medecinsActifs: number;
-    totalMedecins: number;
-    medecinsSuspendus: number;
-    infirmiersActifs: number;
-    totalInfirmiers: number;
-    patientsEnAttente: number;
-    tauxReponse: number;
-    diagnosticsAujourdHui: number;
-    diagnosticsCetteSemaine: number;
-    diagnostics24h?: number;
-    tempsReponseMoyen: string;
-}
+
 
 export default function AdminDashboard() {
     const { user, isAuthenticated, logout } = useAuth();
@@ -43,7 +28,7 @@ export default function AdminDashboard() {
     const [avgTime, setAvgTime] = useState<string>('~');
 
     useEffect(() => {
-        if (!isAuthenticated || user?.role !== 'admin') {
+        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
             router.push('/login');
             return;
         }
@@ -54,12 +39,14 @@ export default function AdminDashboard() {
         try {
             setLoading(true);
 
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
+
             // Fetch stats using existing API
-            const data = await statistiquesApi.getAll();
+            const data = await statistiquesApi.getAll(adminId);
             setStats(data);
 
             // Fetch list of doctors
-            const medecinsList = await medecinsApi.getAll();
+            const medecinsList = await medecinsApi.getAll(adminId);
             setMedecins(medecinsList);
 
             // Fetch average time directly using diagnosticApi
@@ -80,8 +67,8 @@ export default function AdminDashboard() {
         }
     };
 
-    if (!isAuthenticated || user?.role !== 'admin') {
-        return null;
+    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+        return null; // or Access Denied UI
     }
 
     if (loading) {

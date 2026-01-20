@@ -29,8 +29,9 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
 // MEDECINS API
 // =====================
 export const medecinsApi = {
-    getAll: async (): Promise<Medecin[]> => {
-        const data = await fetchApi<any[]>('/medecins');
+    getAll: async (adminId?: number): Promise<Medecin[]> => {
+        const url = adminId ? `/medecins?adminId=${adminId}` : '/medecins';
+        const data = await fetchApi<any[]>(url);
         // Map backend fields to frontend interface
         return data.map(m => ({
             id: m.id,
@@ -58,6 +59,7 @@ export const medecinsApi = {
         specialite?: string;
         numeroCarteIdentite?: string;
         motDePasse?: string;
+        administrateurId?: number;
     }): Promise<Medecin> => {
         const requestBody: any = {
             ...medecin,
@@ -66,6 +68,9 @@ export const medecinsApi = {
         // Only include password if provided, otherwise backend uses default
         if (medecin.motDePasse) {
             requestBody.motDePasse = medecin.motDePasse;
+        }
+        if (medecin.administrateurId) {
+            requestBody.administrateurId = medecin.administrateurId;
         }
         const data = await fetchApi<any>('/medecins', {
             method: 'POST',
@@ -97,6 +102,7 @@ export const medecinsApi = {
         specialite: string;
         numeroCarteIdentite: string;
         statut: string;
+        administrateurId: number;
     }>): Promise<Medecin> => {
         const data = await fetchApi<any>(`/medecins/${id}`, {
             method: 'PUT',
@@ -153,8 +159,9 @@ export const medecinsApi = {
 // INFIRMIERS API
 // =====================
 export const infirmiersApi = {
-    getAll: async (): Promise<Infirmier[]> => {
-        const data = await fetchApi<any[]>('/infirmiers');
+    getAll: async (adminId?: number): Promise<Infirmier[]> => {
+        const url = adminId ? `/infirmiers?adminId=${adminId}` : '/infirmiers';
+        const data = await fetchApi<any[]>(url);
         return data.map(i => ({
             id: i.id,
             nom: i.nom,
@@ -174,6 +181,7 @@ export const infirmiersApi = {
         telephone2?: string;
         zoneAffectation: string;
         genre?: string;
+        administrateurId?: number;
     }): Promise<Infirmier> => {
         const data = await fetchApi<any>('/infirmiers', {
             method: 'POST',
@@ -202,6 +210,7 @@ export const infirmiersApi = {
         zoneAffectation: string;
         genre: string;
         statut: string;
+        administrateurId: number;
     }>): Promise<Infirmier> => {
         const data = await fetchApi<any>(`/infirmiers/${id}`, {
             method: 'PUT',
@@ -248,8 +257,9 @@ export const infirmiersApi = {
 // DISPOSITIFS API
 // =====================
 export const dispositifsApi = {
-    getAll: async (): Promise<Dispositif[]> => {
-        const data = await fetchApi<any[]>('/dispositifs');
+    getAll: async (adminId?: number): Promise<Dispositif[]> => {
+        const url = adminId ? `/dispositifs?adminId=${adminId}` : '/dispositifs';
+        const data = await fetchApi<any[]>(url);
         return data.map(d => ({
             id: d.id,
             codeDispositif: d.codeDispositif || '',
@@ -276,6 +286,7 @@ export const dispositifsApi = {
         localisation: string;
         contact: string;
         infirmierLocalId?: number;
+        administrateurId?: number;
     }): Promise<Dispositif> => {
         // Map frontend field names to backend field names
         const requestBody: any = {
@@ -284,7 +295,8 @@ export const dispositifsApi = {
             nomCentreDeSante: dispositif.nomCentreDeSante,
             localisation: dispositif.localisation,
             contact: dispositif.contact,
-            infirmierLocalId: dispositif.infirmierLocalId
+            infirmierLocalId: dispositif.infirmierLocalId,
+            administrateurId: dispositif.administrateurId
             // statut removed to use backend default (EN_ATTENTE_ACTIVATION)
         };
         const data = await fetchApi<any>('/dispositifs', {
@@ -425,8 +437,9 @@ export interface DashboardStats {
 }
 
 export const statistiquesApi = {
-    getAll: async (): Promise<DashboardStats> => {
-        return await fetchApi<DashboardStats>('/statistiques');
+    getAll: async (adminId?: number): Promise<DashboardStats> => {
+        const url = adminId ? `/statistiques?adminId=${adminId}` : '/statistiques';
+        return await fetchApi<DashboardStats>(url);
     }
 };
 
@@ -478,6 +491,62 @@ export const smsApi = {
 
     getCount: async (infirmierId: number): Promise<number> => {
         return await fetchApi<number>(`/sms-messages/infirmier/${infirmierId}/count`);
+    }
+};
+
+// =====================
+// ADMIN MANAGEMENT API (Super Admin)
+// =====================
+export interface Administrateur {
+    id: number;
+    nom: string;
+    email: string;
+    role: 'ADMIN' | 'SUPER_ADMIN';
+    statut: 'ACTIF' | 'SUSPENDU' | 'SUPPRIME';
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface AdministrateurRequest {
+    nom: string;
+    email: string;
+    motDePasse?: string; // Optional for update
+    role?: 'ADMIN' | 'SUPER_ADMIN';
+}
+
+export const adminManagementApi = {
+    getAll: async (): Promise<Administrateur[]> => {
+        return fetchApi<Administrateur[]>('/administrateurs');
+    },
+
+    getById: async (id: number): Promise<Administrateur> => {
+        return fetchApi<Administrateur>(`/administrateurs/${id}`);
+    },
+
+    create: async (data: AdministrateurRequest): Promise<Administrateur> => {
+        return fetchApi<Administrateur>('/administrateurs', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    },
+
+    update: async (id: number, data: AdministrateurRequest): Promise<Administrateur> => {
+        return fetchApi<Administrateur>(`/administrateurs/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    },
+
+    updateStatut: async (id: number, statut: 'ACTIF' | 'SUSPENDU' | 'SUPPRIME'): Promise<Administrateur> => {
+        return fetchApi<Administrateur>(`/administrateurs/${id}/statut?statut=${statut}`, {
+            method: 'PATCH'
+        });
+    },
+
+    delete: async (id: number): Promise<void> => {
+        return fetchApi<void>(`/administrateurs/${id}`, {
+            method: 'DELETE'
+        });
     }
 };
 

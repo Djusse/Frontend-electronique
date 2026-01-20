@@ -6,32 +6,18 @@ export type Genre = 'MASCULIN' | 'FEMININ';
 export type SpecialiteMedecin =
     | 'GYNECOLOGIE_OBSTETRIQUE'
     | 'MEDECINE_GENERALE'
-    | 'CARDIOLOGIE'
     | 'PEDIATRIE'
-    | 'DERMATOLOGIE'
-    | 'NEUROLOGIE'
-    | 'OPHTALMOLOGIE'
-    | 'ORL'
-    | 'CHIRURGIE_GENERALE'
+    | 'SAGE_FEMME'
     | 'ANESTHESIE_REANIMATION'
-    | 'RADIOLOGIE'
-    | 'PSYCHIATRIE'
-    | 'AUTRE';
+    | 'RADIOLOGIE';
 
 export const SPECIALITE_LABELS: Record<SpecialiteMedecin, string> = {
     'GYNECOLOGIE_OBSTETRIQUE': 'Gynécologie obstétrique',
     'MEDECINE_GENERALE': 'Médecine générale',
-    'CARDIOLOGIE': 'Cardiologie',
     'PEDIATRIE': 'Pédiatrie',
-    'DERMATOLOGIE': 'Dermatologie',
-    'NEUROLOGIE': 'Neurologie',
-    'OPHTALMOLOGIE': 'Ophtalmologie',
-    'ORL': 'ORL',
-    'CHIRURGIE_GENERALE': 'Chirurgie générale',
+    'SAGE_FEMME': 'Sage-femme',
     'ANESTHESIE_REANIMATION': 'Anesthésie réanimation',
-    'RADIOLOGIE': 'Radiologie',
-    'PSYCHIATRIE': 'Psychiatrie',
-    'AUTRE': 'Autre'
+    'RADIOLOGIE': 'Radiologie'
 };
 
 export interface Dispositif {

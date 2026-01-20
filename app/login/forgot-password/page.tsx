@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
             setSuccess('Un code de vérification a été envoyé à votre adresse email.');
             setStep('code');
         } catch (err: any) {
-            setError(err.response?.data?.message || 'Aucun compte médecin trouvé avec cet email.');
+            setError(err.response?.data?.message || 'Aucun compte trouvé avec cet email.');
         } finally {
             setLoading(false);
         }
@@ -135,17 +135,17 @@ export default function ForgotPasswordPage() {
                         {['email', 'code', 'password'].map((s, index) => (
                             <div key={s} className="flex items-center">
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${getStepNumber() > index + 1
-                                        ? 'bg-green-500 text-white'
-                                        : getStepNumber() === index + 1
-                                            ? 'bg-primary-600 text-white'
-                                            : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
+                                    ? 'bg-green-500 text-white'
+                                    : getStepNumber() === index + 1
+                                        ? 'bg-primary-600 text-white'
+                                        : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400'
                                     }`}>
                                     {getStepNumber() > index + 1 ? <CheckCircle className="w-5 h-5" /> : index + 1}
                                 </div>
                                 {index < 2 && (
                                     <div className={`w-8 h-1 mx-1 rounded ${getStepNumber() > index + 1
-                                            ? 'bg-green-500'
-                                            : 'bg-gray-200 dark:bg-gray-700'
+                                        ? 'bg-green-500'
+                                        : 'bg-gray-200 dark:bg-gray-700'
                                         }`} />
                                 )}
                             </div>
@@ -173,7 +173,7 @@ export default function ForgotPasswordPage() {
                     {step === 'email' && (
                         <form onSubmit={handleEmailSubmit} className="space-y-6">
                             <p className="text-gray-600 dark:text-gray-400 text-sm mb-4">
-                                Entrez votre adresse email pour recevoir un code de vérification.
+                                Entrez votre adresse email pour recevoir un code de vérification. (Médecins et Administrateurs)
                             </p>
                             <div>
                                 <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">

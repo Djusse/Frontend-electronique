@@ -12,6 +12,7 @@ import {
     Calendar, CheckCircle, AlertTriangle, Loader2, Save,
     Eye, EyeOff, FileText, Activity, LogOut
 } from 'lucide-react';
+import { PhoneInput, isValidInternationalPhone } from '@/components/PhoneInput';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
@@ -286,17 +287,12 @@ export default function MedecinParametresPage() {
                                     </h3>
                                     <div className="grid md:grid-cols-2 gap-6">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Téléphone</label>
-                                            <div className="relative">
-                                                <Phone className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
-                                                <input
-                                                    type="tel"
-                                                    value={profileData.tel || ''}
-                                                    onChange={(e) => setProfileData({ ...profileData, tel: e.target.value })}
-                                                    className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
-                                                    placeholder="+237 ..."
-                                                />
-                                            </div>
+                                            <PhoneInput
+                                                label="Téléphone"
+                                                value={profileData.tel || ''}
+                                                onChange={(e) => setProfileData({ ...profileData, tel: e.target.value })}
+                                                placeholder="+237 ..."
+                                            />
                                         </div>
                                     </div>
                                 </div>

@@ -12,6 +12,7 @@ import {
     Phone, MapPin, Trash2, Users, Stethoscope, Loader2,
     MessageSquare, Send, Pencil, History, Clock
 } from 'lucide-react';
+import { PhoneInput, isValidInternationalPhone } from '@/components/PhoneInput';
 
 export default function InfirmiersPage() {
     const { user, isAuthenticated } = useAuth();
@@ -40,7 +41,7 @@ export default function InfirmiersPage() {
     const [loadingSmsHistory, setLoadingSmsHistory] = useState(false);
 
     useEffect(() => {
-        if (!isAuthenticated || user?.role !== 'admin') {
+        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
             router.push('/login');
             return;
         }
@@ -51,7 +52,8 @@ export default function InfirmiersPage() {
         try {
             setLoading(true);
             setError(null);
-            const data = await infirmiersApi.getAll();
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
+            const data = await infirmiersApi.getAll(adminId);
             setInfirmiers(data);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
@@ -60,7 +62,7 @@ export default function InfirmiersPage() {
         }
     };
 
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
         return null;
     }
 
@@ -153,6 +155,16 @@ export default function InfirmiersPage() {
             return;
         }
 
+        if (!isValidInternationalPhone(editFormData.telephone1)) {
+            showToast('Téléphone 1 invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
+        if (editFormData.telephone2 && !isValidInternationalPhone(editFormData.telephone2)) {
+            showToast('Téléphone 2 invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
         try {
             setSaving(true);
             const updated = await infirmiersApi.update(selectedInfirmier.id, {
@@ -179,15 +191,27 @@ export default function InfirmiersPage() {
             return;
         }
 
+        if (!isValidInternationalPhone(newInfirmier.telephone1)) {
+            showToast('Téléphone 1 invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
+        if (newInfirmier.telephone2 && !isValidInternationalPhone(newInfirmier.telephone2)) {
+            showToast('Téléphone 2 invalide. Format requis: +237...', 'warning');
+            return;
+        }
+
         try {
             setSaving(true);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
             const created = await infirmiersApi.create({
                 nom: newInfirmier.nom,
                 prenom: newInfirmier.prenom,
                 telephone1: newInfirmier.telephone1,
                 telephone2: newInfirmier.telephone2 || undefined,
                 zoneAffectation: newInfirmier.zoneAffectation,
-                genre: newInfirmier.genre || undefined
+                genre: newInfirmier.genre || undefined,
+                administrateurId: adminId
             });
             setInfirmiers(prev => [...prev, created]);
             setNewInfirmier({ nom: '', prenom: '', telephone1: '', telephone2: '', zoneAffectation: '', genre: '' });
@@ -496,21 +520,17 @@ export default function InfirmiersPage() {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone 1 (GSM)</label>
-                                <input
-                                    type="tel"
+                                <PhoneInput
+                                    label="Téléphone 1 (GSM)"
                                     value={newInfirmier.telephone1}
                                     onChange={(e) => setNewInfirmier({ ...newInfirmier, telephone1: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone 2 (Optionnel)</label>
-                                <input
-                                    type="tel"
+                                <PhoneInput
+                                    label="Téléphone 2 (Optionnel)"
                                     value={newInfirmier.telephone2}
                                     onChange={(e) => setNewInfirmier({ ...newInfirmier, telephone2: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
                                 />
                             </div>
                         </div>
@@ -643,21 +663,17 @@ export default function InfirmiersPage() {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Téléphone 1 *</label>
-                                    <input
-                                        type="tel"
+                                    <PhoneInput
+                                        label="Téléphone 1 *"
                                         value={editFormData.telephone1}
                                         onChange={(e) => setEditFormData({ ...editFormData, telephone1: e.target.value })}
-                                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Téléphone 2</label>
-                                    <input
-                                        type="tel"
+                                    <PhoneInput
+                                        label="Téléphone 2"
                                         value={editFormData.telephone2}
                                         onChange={(e) => setEditFormData({ ...editFormData, telephone2: e.target.value })}
-                                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
                                     />
                                 </div>
                             </div>
@@ -740,9 +756,9 @@ export default function InfirmiersPage() {
                                                     </span>
                                                 </div>
                                                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${sms.status === 'SENT' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                                                        sms.status === 'SIMULATED' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
-                                                            sms.status === 'FAILED' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                                                                'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+                                                    sms.status === 'SIMULATED' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
+                                                        sms.status === 'FAILED' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
+                                                            'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
                                                     }`}>
                                                     {sms.status === 'SIMULATED' ? 'Simulé' : sms.status === 'SENT' ? 'Envoyé' : sms.status === 'FAILED' ? 'Échec' : 'En attente'}
                                                 </span>

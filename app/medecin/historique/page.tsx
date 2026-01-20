@@ -58,10 +58,12 @@ export default function MedecinHistoriquePage() {
     // Filter diagnostics based on search term
     const filteredDiagnostics = diagnostics.filter(d => {
         const searchLower = searchTerm.toLowerCase();
+        if (!searchLower) return true;
+
         return (
-            d.identifiantPatient?.toLowerCase().includes(searchLower) ||
-            d.contenu?.toLowerCase().includes(searchLower) ||
-            d.niveauUrgence?.toLowerCase().includes(searchLower)
+            (d.identifiantPatient || '').toLowerCase().includes(searchLower) ||
+            (d.contenu || '').toLowerCase().includes(searchLower) ||
+            (d.niveauUrgence || '').toLowerCase().includes(searchLower)
         );
     });
 

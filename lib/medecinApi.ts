@@ -51,6 +51,8 @@ export interface ParametresApiResponse {
         localisation: string;
         contact: string;
     };
+    // Optionnel: nombre de diagnostics
+    nombreDiagnostics?: number;
     diagnostic?: {
         id: number;
         contenu: string;
@@ -139,103 +141,102 @@ export interface PatientWithParams extends Patient {
 export const patientsApi = {
     // Get all unique patients from parametres (grouped by identifiantPatient)
     // Also returns latest params for each patient
-    getAllWithParams: async (): Promise<PatientWithParams[]> => {
-        const data = await fetchApi<ParametresApiResponse[]>('/parametres');
+    getAllWithParams: async (adminId?: number): Promise<PatientWithParams[]> => {
+        // Build URL with query params
+        const url = adminId ? `/patients?adminId=${adminId}` : '/patients';
 
-        // Group by identifiantPatient to get unique patients, keeping latest params
-        const patientMap = new Map<string, { patient: PatientApiData; latestParams: ParametresApiResponse }>();
+        const data = await fetchApi<any[]>(url);
 
-        for (const param of data) {
-            const existing = patientMap.get(param.identifiantPatient);
-            if (!existing || new Date(param.dateMesure) > new Date(existing.latestParams.dateMesure)) {
-                patientMap.set(param.identifiantPatient, {
-                    patient: {
-                        id: param.patientId || param.id,
-                        identifiantPatient: param.identifiantPatient,
-                        age: param.agePatient || 0,
-                        semaineGrossesse: param.semaineGrossesse,
-                        dispositifId: param.dispositifId || 0,
-                        dispositif: param.dispositif ? {
-                            id: param.dispositif.id,
-                            codeDispositif: param.dispositif.codeDispositif || '',
-                            nomCentreDeSante: param.dispositif.nomCentreDeSante || '',
-                            localisation: param.dispositif.localisation || '',
-                            contact: param.dispositif.contact || '',
-                            statut: 'actif'
-                        } : {
-                            id: 0,
-                            codeDispositif: '',
-                            nomCentreDeSante: 'Centre non assigné',
-                            localisation: '',
-                            contact: '',
-                            statut: 'inconnu'
-                        },
-                        statut: (param.statut as any) || 'en_attente',
-                        telephone: ''
-                    },
-                    latestParams: param
-                });
-            }
-        }
-
-        return Array.from(patientMap.values()).map(({ patient: p, latestParams }) => ({
+        // Map PatientResponseDTO to PatientWithParams
+        return data.map(p => ({
             id: p.id,
             identifiantPatient: p.identifiantPatient,
             age: p.age,
-            semaineGrossesse: p.semaineGrossesse,
+            semaineGrossesse: p.semaineGrossesse || 0,
             telephone: p.telephone || '',
-            dispositifId: p.dispositifId,
+            dispositifId: p.dispositifId || 0,
             dispositif: {
-                id: p.dispositif.id,
-                codeDispositif: p.dispositif.codeDispositif,
-                nomCentreDeSante: p.dispositif.nomCentreDeSante,
-                localisation: p.dispositif.localisation,
-                contact: p.dispositif.contact,
-                statut: p.dispositif.statut as 'actif' | 'inactif' | 'maintenance',
+                id: p.dispositifId || 0,
+                codeDispositif: '',
+                nomCentreDeSante: p.nomCentreDeSante || '',
+                localisation: p.localisation || '',
+                contact: '', // Not in DTO
+                statut: 'actif',
                 dateInstallation: '',
                 nombrePatients: 0
             },
-            statut: p.statut,
-            latestParams: mapParametresFromApi(latestParams)
+            statut: p.statut as any || 'en_attente',
+            latestParams: {
+                id: p.id, // Using patient ID/Param ID from backend. PatientResponseDTO sends param ID
+                patientId: p.id, // Warning: This might be param ID
+                identifiantPatient: p.identifiantPatient,
+                poidsPatient: p.poidsPatient,
+                temperature: p.temperature,
+                pressionArterielleSystolique: p.pressionArterielleSystolique,
+                pressionArterielleDiastolique: p.pressionArterielleDiastolique,
+                frequenceFoetale: p.frequenceFoetale,
+                glycemie: p.glycemie,
+                dateMesure: p.dateDerniereMesure,
+                semaineGrossesse: p.semaineGrossesse,
+                agePatient: p.age,
+                dispositifId: p.dispositifId
+            }
         }));
     },
 
     // Get all unique patients (without params for backward compatibility)
-    getAll: async (): Promise<Patient[]> => {
-        const patientsWithParams = await patientsApi.getAllWithParams();
+    getAll: async (adminId?: number): Promise<Patient[]> => {
+        const patientsWithParams = await patientsApi.getAllWithParams(adminId);
         return patientsWithParams;
     },
 
     // Get patients pending diagnosis with latest params included
-    getPendingDiagnosis: async (): Promise<PatientWithParams[]> => {
-        // Use the new simplified endpoint that returns only parameters without diagnosis
-        const data = await fetchApi<ParametresApiResponse[]>('/parametres/pending');
+    getPendingDiagnosis: async (adminId?: number): Promise<PatientWithParams[]> => {
+        // Use the /patients endpoint with status filter which now supports adminId filtering
+        const params = new URLSearchParams();
+        params.append('statut', 'en_attente');
+        if (adminId) {
+            params.append('adminId', adminId.toString());
+        }
 
-        // Map ParametresApiResponse to PatientWithParams
-        return data.map(param => ({
-            id: param.patientId || param.id, // Assuming param has patientId or we use param.id as fallback, though ParametresResponseDTO uses identifiantPatient mostly
-            identifiantPatient: param.identifiantPatient,
-            age: param.agePatient || 0,
-            semaineGrossesse: param.semaineGrossesse,
-            dispositifId: param.dispositifId || 0,
-            dispositif: param.dispositif ? {
-                id: param.dispositif.id,
-                codeDispositif: param.dispositif.codeDispositif || '',
-                nomCentreDeSante: param.dispositif.nomCentreDeSante || '',
-                localisation: param.dispositif.localisation || '',
-                contact: param.dispositif.contact || '',
-                statut: 'actif'
-            } : {
-                id: 0,
+        const url = `/patients?${params.toString()}`;
+        const data = await fetchApi<any[]>(url);
+
+        // Map PatientResponseDTO to PatientWithParams
+        return data.map(p => ({
+            id: p.id,
+            identifiantPatient: p.identifiantPatient,
+            age: p.age,
+            semaineGrossesse: p.semaineGrossesse || 0,
+            telephone: p.telephone || '',
+            dispositifId: p.dispositifId || 0,
+            dispositif: {
+                id: p.dispositifId || 0,
                 codeDispositif: '',
-                nomCentreDeSante: 'Centre non assigné',
-                localisation: '',
+                nomCentreDeSante: p.nomCentreDeSante || '',
+                localisation: p.localisation || '',
                 contact: '',
-                statut: 'inconnu'
+                statut: 'actif',
+                dateInstallation: '',
+                nombrePatients: 0
             },
-            statut: (param.statut as any) || 'en_attente',
-            telephone: '',
-            latestParams: param
+            statut: p.statut as any || 'en_attente',
+            // Note: PatientResponseDTO id is actually the Parametres ID because of how it's built in controller
+            latestParams: {
+                id: p.id,
+                patientId: p.id,
+                identifiantPatient: p.identifiantPatient,
+                poidsPatient: p.poidsPatient,
+                temperature: p.temperature,
+                pressionArterielleSystolique: p.pressionArterielleSystolique,
+                pressionArterielleDiastolique: p.pressionArterielleDiastolique,
+                frequenceFoetale: p.frequenceFoetale,
+                glycemie: p.glycemie,
+                dateMesure: p.dateDerniereMesure,
+                semaineGrossesse: p.semaineGrossesse,
+                agePatient: p.age,
+                dispositifId: p.dispositifId
+            }
         }));
     },
 

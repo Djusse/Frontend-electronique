@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-type UserRole = 'admin' | 'medecin' | null;
+type UserRole = 'ADMIN' | 'SUPER_ADMIN' | 'medecin' | null;
 
 interface User {
     id: number;
@@ -13,11 +13,12 @@ interface User {
     email?: string;
     specialite?: string;
     telephone?: string;
+    administrateurId?: number;
 }
 
 interface AuthContextType {
     user: User | null;
-    login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+    login: (email: string, password: string) => Promise<{ success: boolean; error?: string; user?: User }>;
     logout: () => void;
     isAuthenticated: boolean;
     isLoading: boolean;
@@ -48,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    const login = async (email: string, password: string): Promise<{ success: boolean; error?: string; user?: User }> => {
         setIsLoading(true);
 
         try {
@@ -74,27 +75,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             const loggedInUser: User = {
                 id: data.id,
-                role: data.role as UserRole,
+                role: data.role as UserRole, // Backend now returns ADMIN, SUPER_ADMIN, or medecin
                 username: data.email,
                 nom: data.nom,
                 prenom: data.prenom,
                 email: data.email,
                 specialite: data.specialite,
-                telephone: data.telephone
+                telephone: data.telephone,
+                administrateurId: data.administrateurId
             };
 
             setUser(loggedInUser);
 
             // Logic: Admins -> Session Storage (Cleared on close)
             //        Medecins -> Local Storage (Persisted)
-            if (loggedInUser.role === 'admin') {
+            if (loggedInUser.role === 'ADMIN' || loggedInUser.role === 'SUPER_ADMIN') {
                 sessionStorage.setItem('user', JSON.stringify(loggedInUser));
             } else {
                 localStorage.setItem('user', JSON.stringify(loggedInUser));
             }
 
             setIsLoading(false);
-            return { success: true };
+            return { success: true, user: loggedInUser };
 
         } catch (error) {
             console.error('Erreur de connexion:', error);
@@ -127,4 +129,3 @@ export function useAuth() {
     }
     return context;
 }
-

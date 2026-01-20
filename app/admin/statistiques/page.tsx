@@ -33,7 +33,7 @@ export default function StatistiquesPage() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!isAuthenticated || user?.role !== 'admin') {
+        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
             router.push('/login');
             return;
         }
@@ -44,10 +44,11 @@ export default function StatistiquesPage() {
         try {
             setLoading(true);
             setError(null);
+            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
             const [statsData, medecinData, disposData] = await Promise.all([
-                statistiquesApi.getAll(),
-                medecinsApi.getAll(),
-                dispositifsApi.getAll()
+                statistiquesApi.getAll(adminId),
+                medecinsApi.getAll(adminId),
+                dispositifsApi.getAll(adminId)
             ]);
             setStats(statsData);
             setMedecins(medecinData);
@@ -59,7 +60,7 @@ export default function StatistiquesPage() {
         }
     };
 
-    if (!isAuthenticated || user?.role !== 'admin') {
+    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
         return null;
     }
 
