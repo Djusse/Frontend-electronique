@@ -21,6 +21,7 @@ export default function AdministrateursPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
 
     // Add/Edit Modal
     const [showModal, setShowModal] = useState(false);
@@ -30,10 +31,17 @@ export default function AdministrateursPage() {
         nom: '',
         email: '',
         motDePasse: '',
+        numeroCni: '',
+        tel: '',
+        tel2: '',
+        genre: 'MASCULIN' as 'MASCULIN' | 'FEMININ',
         role: 'ADMIN' as 'ADMIN' | 'SUPER_ADMIN'
     });
     const [saving, setSaving] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
+    const [createdAdmin, setCreatedAdmin] = useState<Administrateur | null>(null);
+    const [showSuccessModal, setShowSuccessModal] = useState(false);
+    const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
     // Delete Confirmation
     const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -74,7 +82,16 @@ export default function AdministrateursPage() {
     const handleOpenAdd = () => {
         setIsEditing(false);
         setSelectedAdminId(null);
-        setFormData({ nom: '', email: '', motDePasse: '', role: 'ADMIN' });
+        setFormData({
+            nom: '',
+            email: '',
+            motDePasse: '',
+            numeroCni: '',
+            tel: '',
+            tel2: '',
+            genre: 'MASCULIN',
+            role: 'ADMIN'
+        });
         setShowModal(true);
     };
 
@@ -85,6 +102,10 @@ export default function AdministrateursPage() {
             nom: admin.nom,
             email: admin.email,
             motDePasse: '', // Don't show password
+            numeroCni: admin.numeroCni || '',
+            tel: admin.tel || '',
+            tel2: admin.tel2 || '',
+            genre: admin.genre || 'MASCULIN',
             role: admin.role
         });
         setShowModal(true);
@@ -94,18 +115,41 @@ export default function AdministrateursPage() {
         setShowModal(false);
         setIsEditing(false);
         setSelectedAdminId(null);
-        setFormData({ nom: '', email: '', motDePasse: '', role: 'ADMIN' });
+        setFormData({
+            nom: '',
+            email: '',
+            motDePasse: '',
+            numeroCni: '',
+            tel: '',
+            tel2: '',
+            genre: 'MASCULIN',
+            role: 'ADMIN'
+        });
     };
 
     const handleSubmit = async () => {
-        if (!formData.nom || !formData.email) {
-            showToast('Nom et Email sont obligatoires', 'warning');
+        const errors: Record<string, string> = {};
+        if (!formData.nom) errors.nom = 'Le nom est obligatoire';
+        if (!formData.email) errors.email = 'L\'email est obligatoire';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) errors.email = 'Format d\'email invalide';
+        if (!formData.numeroCni) errors.numeroCni = 'Le CNI est obligatoire';
+        if (!formData.tel) errors.tel = 'Le téléphone est obligatoire';
+
+        // Phone Validation (International Format)
+        const phoneRegex = /^\+[1-9]\d{1,14}$/;
+        if (formData.tel && !phoneRegex.test(formData.tel)) {
+            errors.tel = 'Format international requis (ex: +237690000000)';
+        }
+        if (formData.tel2 && !phoneRegex.test(formData.tel2)) {
+            errors.tel2 = 'Format international requis (ex: +237690000000)';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
             return;
         }
-        if (!isEditing && !formData.motDePasse) {
-            showToast('Mot de passe obligatoire pour la création', 'warning');
-            return;
-        }
+
+        setFormErrors({});
 
         try {
             setSaving(true);
@@ -113,6 +157,10 @@ export default function AdministrateursPage() {
                 const updated = await adminManagementApi.update(selectedAdminId, {
                     nom: formData.nom,
                     email: formData.email,
+                    numeroCni: formData.numeroCni,
+                    tel: formData.tel,
+                    tel2: formData.tel2,
+                    genre: formData.genre,
                     role: formData.role, // Will be ADMIN
                     // Send password only if changed (non-empty)
                     motDePasse: formData.motDePasse || undefined
@@ -120,9 +168,19 @@ export default function AdministrateursPage() {
                 setAdmins(prev => prev.map(a => a.id === selectedAdminId ? updated : a));
                 showToast('Administrateur modifié avec succès', 'success');
             } else {
-                const created = await adminManagementApi.create(formData);
+                const created = await adminManagementApi.create({
+                    nom: formData.nom,
+                    email: formData.email,
+                    numeroCni: formData.numeroCni,
+                    tel: formData.tel,
+                    tel2: formData.tel2,
+                    genre: formData.genre,
+                    role: formData.role
+                    // Password generated server-side
+                });
                 setAdmins(prev => [...prev, created]);
-                showToast('Administrateur créé avec succès', 'success');
+                setCreatedAdmin(created);
+                setShowSuccessModal(true);
             }
             handleCloseModal();
         } catch (err) {
@@ -176,9 +234,11 @@ export default function AdministrateursPage() {
         }
     };
 
-    const filteredAdmins = admins.filter(a =>
-        `${a.nom} ${a.email}`.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const filteredAdmins = admins.filter(a => {
+        const matchesSearch = `${a.nom} ${a.email}`.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || a.statut?.toUpperCase() === statusFilter.toUpperCase();
+        return matchesSearch && matchesStatus;
+    });
 
     if (loading) {
         return (
@@ -220,8 +280,8 @@ export default function AdministrateursPage() {
 
                 {/* List */}
                 <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
-                    <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                        <div className="relative">
+                    <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex flex-col md:flex-row gap-4">
+                        <div className="relative flex-1">
                             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
                             <input
                                 type="text"
@@ -233,6 +293,17 @@ export default function AdministrateursPage() {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 className="w-full pl-12 pr-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none text-gray-900 dark:text-white"
                             />
+                        </div>
+                        <div className="flex gap-4">
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                className="px-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none text-gray-900 dark:text-white"
+                            >
+                                <option value="all">Tous les statuts</option>
+                                <option value="actif">Actif</option>
+                                <option value="suspendu">Suspendu</option>
+                            </select>
                         </div>
                     </div>
 
@@ -345,10 +416,17 @@ export default function AdministrateursPage() {
                                         id="admin-nom"
                                         name="nom"
                                         value={formData.nom}
-                                        onChange={(e) => setFormData({ ...formData, nom: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, nom: e.target.value });
+                                            const newErrors = { ...formErrors };
+                                            if (!e.target.value) newErrors.nom = 'Le nom est obligatoire';
+                                            else delete newErrors.nom;
+                                            setFormErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all ${formErrors.nom ? 'border-red-500 ring-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                         placeholder="Ex: Jean Dupont"
                                     />
+                                    {formErrors.nom && <p className="mt-1 text-[10px] text-red-500 font-medium">{formErrors.nom}</p>}
                                 </div>
                                 <div>
                                     <label htmlFor="admin-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
@@ -357,36 +435,126 @@ export default function AdministrateursPage() {
                                         id="admin-email"
                                         name="email"
                                         value={formData.email}
-                                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, email: e.target.value });
+                                            const newErrors = { ...formErrors };
+                                            if (!e.target.value) newErrors.email = 'L\'email est obligatoire';
+                                            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value)) newErrors.email = 'Format d\'email invalide';
+                                            else delete newErrors.email;
+                                            setFormErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all ${formErrors.email ? 'border-red-500 ring-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                         placeholder="admin@exemple.com"
                                     />
+                                    {formErrors.email && <p className="mt-1 text-[10px] text-red-500 font-medium">{formErrors.email}</p>}
                                 </div>
                                 <div>
-                                    <label htmlFor="admin-password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Mot de passe {isEditing && <span className="text-xs font-normal text-gray-500">(Laisser vide pour ne pas changer)</span>}
-                                    </label>
-                                    <div className="relative">
+                                    <label htmlFor="admin-cni" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Numéro CNI</label>
+                                    <input
+                                        type="text"
+                                        id="admin-cni"
+                                        name="numeroCni"
+                                        value={formData.numeroCni}
+                                        onChange={(e) => {
+                                            setFormData({ ...formData, numeroCni: e.target.value });
+                                            const newErrors = { ...formErrors };
+                                            if (!e.target.value) newErrors.numeroCni = 'Le CNI est obligatoire';
+                                            else delete newErrors.numeroCni;
+                                            setFormErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all ${formErrors.numeroCni ? 'border-red-500 ring-red-500' : 'border-gray-300 dark:border-gray-600'}`}
+                                        placeholder="Numéro de carte d'identité"
+                                    />
+                                    {formErrors.numeroCni && <p className="mt-1 text-[10px] text-red-500 font-medium">{formErrors.numeroCni}</p>}
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label htmlFor="admin-tel" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Téléphone</label>
                                         <input
-                                            type={showPassword ? "text" : "password"}
-                                            id="admin-password"
-                                            name="password"
-                                            value={formData.motDePasse}
-                                            onChange={(e) => setFormData({ ...formData, motDePasse: e.target.value })}
-                                            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none pr-10"
-                                            placeholder={isEditing ? "••••••••" : "Au moins 6 caractères"}
-                                            autoComplete="new-password"
+                                            type="tel"
+                                            id="admin-tel"
+                                            name="tel"
+                                            value={formData.tel}
+                                            onChange={(e) => {
+                                                setFormData({ ...formData, tel: e.target.value });
+                                                const newErrors = { ...formErrors };
+                                                const phoneRegex = /^\+[1-9]\d{1,14}$/;
+                                                if (!e.target.value) newErrors.tel = 'Le téléphone est obligatoire';
+                                                else if (!phoneRegex.test(e.target.value)) newErrors.tel = 'Format requis: +237...';
+                                                else delete newErrors.tel;
+                                                setFormErrors(newErrors);
+                                            }}
+                                            className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none transition-all ${formErrors.tel ? 'border-red-500 ring-red-500' : 'border-gray-300 dark:border-gray-600'}`}
+                                            placeholder="+237..."
                                         />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                                        >
-                                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                        </button>
+                                        {formErrors.tel && <p className="mt-1 text-[10px] text-red-500 font-medium">{formErrors.tel}</p>}
+                                    </div>
+                                    <div>
+                                        <label htmlFor="admin-tel2" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Téléphone 2 (Optionnel)</label>
+                                        <input
+                                            type="tel"
+                                            id="admin-tel2"
+                                            name="tel2"
+                                            value={formData.tel2}
+                                            onChange={(e) => setFormData({ ...formData, tel2: e.target.value })}
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                            placeholder="+237..."
+                                        />
                                     </div>
                                 </div>
-                                {/* Role selection removed - Defaults to ADMIN */}
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Genre</label>
+                                    <div className="flex space-x-4">
+                                        <label className="flex items-center">
+                                            <input
+                                                type="radio"
+                                                name="genre"
+                                                value="MASCULIN"
+                                                checked={formData.genre === 'MASCULIN'}
+                                                onChange={(e) => setFormData({ ...formData, genre: e.target.value as any })}
+                                                className="mr-2"
+                                            />
+                                            <span className="text-gray-700 dark:text-gray-300">Masculin</span>
+                                        </label>
+                                        <label className="flex items-center">
+                                            <input
+                                                type="radio"
+                                                name="genre"
+                                                value="FEMININ"
+                                                checked={formData.genre === 'FEMININ'}
+                                                onChange={(e) => setFormData({ ...formData, genre: e.target.value as any })}
+                                                className="mr-2"
+                                            />
+                                            <span className="text-gray-700 dark:text-gray-300">Féminin</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                {isEditing && (
+                                    <div>
+                                        <label htmlFor="admin-password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                            Changer le mot de passe <span className="text-xs font-normal text-gray-500">(Laisser vide pour ne pas changer)</span>
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type={showPassword ? "text" : "password"}
+                                                id="admin-password"
+                                                name="password"
+                                                value={formData.motDePasse}
+                                                onChange={(e) => setFormData({ ...formData, motDePasse: e.target.value })}
+                                                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none pr-10"
+                                                placeholder="••••••••"
+                                                autoComplete="new-password"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(!showPassword)}
+                                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                            >
+                                                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                             <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3 bg-gray-50 dark:bg-gray-800/50">
                                 <button type="button" onClick={handleCloseModal} className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors">
@@ -461,6 +629,58 @@ export default function AdministrateursPage() {
                                 Supprimer
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Success Modal for Creation */}
+            {showSuccessModal && createdAdmin && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+                    <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl max-w-md w-full p-8 border border-white/20 overflow-hidden relative">
+                        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-green-400 to-emerald-600"></div>
+
+                        <div className="text-center mb-6">
+                            <div className="w-20 h-20 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-4 scale-110">
+                                <CheckCircle className="w-10 h-10 text-green-600 dark:text-green-400" />
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Compte Créé !</h3>
+                            <p className="text-gray-600 dark:text-gray-400 mt-2">
+                                L'administrateur <strong>{createdAdmin.nom}</strong> a été ajouté avec succès.
+                            </p>
+                        </div>
+
+                        <div className="bg-primary-50 dark:bg-primary-900/20 border-2 border-primary-200 dark:border-primary-800 rounded-2xl p-6 mb-6">
+                            <p className="text-xs font-bold text-primary-600 dark:text-primary-400 uppercase tracking-wider mb-3 text-center">
+                                Mot de passe temporaire
+                            </p>
+                            <div className="flex items-center justify-center space-x-3">
+                                <span className="text-3xl font-mono font-black text-gray-900 dark:text-white tracking-widest bg-white dark:bg-gray-950 px-4 py-2 rounded-xl border border-primary-100 dark:border-primary-900 shadow-inner">
+                                    {createdAdmin.tempPassword}
+                                </span>
+                                <button
+                                    onClick={() => {
+                                        if (createdAdmin.tempPassword) {
+                                            navigator.clipboard.writeText(createdAdmin.tempPassword);
+                                            showToast('Mot de passe copié !', 'success');
+                                        }
+                                    }}
+                                    className="p-3 bg-white dark:bg-gray-700 rounded-xl shadow-md hover:shadow-lg transition-all text-primary-600 dark:text-primary-400"
+                                    title="Copier"
+                                >
+                                    <Shield className="w-5 h-5" />
+                                </button>
+                            </div>
+                            <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-4 text-center italic">
+                                Note : Ce mot de passe ne s'affichera qu'une seule fois. Veuillez le noter ou le communiquer à l'administrateur.
+                            </p>
+                        </div>
+
+                        <button
+                            onClick={() => setShowSuccessModal(false)}
+                            className="w-full py-4 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold rounded-2xl hover:opacity-90 transition-all shadow-xl"
+                        >
+                            J'ai noté le mot de passe
+                        </button>
                     </div>
                 </div>
             )}

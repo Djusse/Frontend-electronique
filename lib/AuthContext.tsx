@@ -14,6 +14,7 @@ interface User {
     specialite?: string;
     telephone?: string;
     administrateurId?: number;
+    doitChangerMotDePasse?: boolean;
 }
 
 interface AuthContextType {
@@ -76,13 +77,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const loggedInUser: User = {
                 id: data.id,
                 role: data.role as UserRole, // Backend now returns ADMIN, SUPER_ADMIN, or medecin
-                username: data.email,
+                username: data.nom || data.email,
                 nom: data.nom,
                 prenom: data.prenom,
                 email: data.email,
                 specialite: data.specialite,
                 telephone: data.telephone,
-                administrateurId: data.administrateurId
+                administrateurId: data.administrateurId,
+                doitChangerMotDePasse: data.doitChangerMotDePasse
             };
 
             setUser(loggedInUser);

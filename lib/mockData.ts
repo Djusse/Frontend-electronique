@@ -22,17 +22,20 @@ export const SPECIALITE_LABELS: Record<SpecialiteMedecin, string> = {
 
 export interface Dispositif {
     id: number;
-    codeDispositif: string;
     devEUI?: string;
+    appKey?: string;
+    appEUI?: string;
     infirmierId?: number;
     infirmierNom?: string;
     nomCentreDeSante: string;
     localisation: string;
     contact: string;
-    statut: 'actif' | 'inactif' | 'maintenance' | 'en_attente';
+    statut: 'actif' | 'inactif' | 'maintenance' | 'en_attente' | 'non_attribue';
     dateInstallation: string;
     nombrePatients: number;
     derniereMesure?: string;
+    administrateurId?: number;
+    administrateurNom?: string;
 }
 
 export interface Medecin {
@@ -102,8 +105,9 @@ export interface Diagnostic {
 export const mockDispositifs: Dispositif[] = [
     {
         id: 1,
-        codeDispositif: "DISP-YDE-001",
         devEUI: "A840410001819123",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F3C",
         infirmierId: 1,
         nomCentreDeSante: "Centre de Santé de Yaoundé Centre",
         localisation: "Yaoundé, Mfoundi",
@@ -115,7 +119,9 @@ export const mockDispositifs: Dispositif[] = [
     },
     {
         id: 2,
-        codeDispositif: "DISP-DLA-002",
+        devEUI: "A840410001819124",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F3D",
         nomCentreDeSante: "Hôpital de District de Douala",
         localisation: "Douala, Wouri",
         contact: "+237 677 234 567",
@@ -126,7 +132,9 @@ export const mockDispositifs: Dispositif[] = [
     },
     {
         id: 3,
-        codeDispositif: "DISP-BAF-003",
+        devEUI: "A840410001819125",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F3E",
         nomCentreDeSante: "Centre Médical de Bafoussam",
         localisation: "Bafoussam, Mifi",
         contact: "+237 655 345 678",
@@ -137,7 +145,9 @@ export const mockDispositifs: Dispositif[] = [
     },
     {
         id: 4,
-        codeDispositif: "DISP-GAR-004",
+        devEUI: "A840410001819126",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F3F",
         nomCentreDeSante: "Centre de Santé de Garoua",
         localisation: "Garoua, Bénoué",
         contact: "+237 690 456 789",
@@ -148,7 +158,9 @@ export const mockDispositifs: Dispositif[] = [
     },
     {
         id: 5,
-        codeDispositif: "DISP-MRE-005",
+        devEUI: "A840410001819127",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F30",
         nomCentreDeSante: "Hôpital Rural de Maroua",
         localisation: "Maroua, Diamaré",
         contact: "+237 688 567 890",
@@ -159,7 +171,9 @@ export const mockDispositifs: Dispositif[] = [
     },
     {
         id: 6,
-        codeDispositif: "DISP-BER-006",
+        devEUI: "A840410001819128",
+        appEUI: "0000000000000000",
+        appKey: "2B7E151628AED2A6ABF7158809CF4F31",
         nomCentreDeSante: "Centre de Santé de Bertoua",
         localisation: "Bertoua, Lom-et-Djérem",
         contact: "+237 677 678 901",
@@ -438,8 +452,7 @@ export const getStatistics = () => {
         diagnosticsAujourdHui: Math.floor(Math.random() * 15) + 8,
         diagnosticsCetteSemaine: Math.floor(Math.random() * 50) + 35,
         diagnosticsCeMois: Math.floor(Math.random() * 150) + 120,
-        tauxReponse: parseFloat((90 + Math.random() * 8).toFixed(1)),
-        tempsReponseMoyen: `${Math.floor(Math.random() * 2) + 1}h ${Math.floor(Math.random() * 45) + 15}min`
+        tauxReponse: parseFloat((90 + Math.random() * 8).toFixed(1))
     };
 };
 

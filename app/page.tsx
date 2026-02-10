@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye } from 'lucide-react';
+import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye, ArrowRight, AlertCircle, WifiOff, MapPin } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { StarfieldBackground } from '@/components/StarfieldBackground';
 import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { ScrollAnimation } from '@/components/ScrollAnimation';
+import { DataFlowBackground } from '@/components/DataFlowBackground';
+import { CrystalBadge } from '@/components/CrystalBadge';
 
 const animatedBenefits = [
     "Sans internet",
@@ -41,7 +43,8 @@ export default function HomePage() {
             <Navigation />
 
             {/* Hero Section */}
-            <section className="relative overflow-hidden min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-slate-900 dark:to-gray-950 transition-colors duration-500">
+            <section className="relative overflow-hidden min-h-screen flex items-center bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-slate-900 dark:to-gray-950 transition-colors duration-500 pt-0">
+                <DataFlowBackground />
 
                 {/* Decorative Elements */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none z-10">
@@ -49,184 +52,236 @@ export default function HomePage() {
                     <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent-500/10 dark:bg-accent-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
                 </div>
 
-                {/* Centered Content */}
-                <div className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-32 text-center">
-                    <div className="animate-fade-in">
-                        {/* Floating Badges */}
-                        <div className="flex flex-wrap justify-center gap-3 mb-8">
-                            <div className="inline-flex items-center space-x-2 px-5 py-2.5 bg-white/60 dark:bg-white/10 backdrop-blur-md border border-gray-200 dark:border-white/20 rounded-full shadow-lg shadow-primary-500/10 hover:scale-105 transition-transform duration-300">
-                                <Radio className="w-5 h-5 text-primary-600 dark:text-primary-400" />
-                                <span className="text-sm font-semibold text-gray-800 dark:text-white">
-                                    Technologie LoRaWAN
-                                </span>
-                            </div>
-                            <div className="inline-flex items-center space-x-2 px-5 py-2.5 bg-white/60 dark:bg-white/10 backdrop-blur-md border border-gray-200 dark:border-white/20 rounded-full shadow-lg shadow-purple-500/10 hover:scale-105 transition-transform duration-300">
-                                <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                                <span className="text-sm font-semibold text-gray-800 dark:text-white">
-                                    IA Explicable
-                                </span>
-                            </div>
-                            <div className="inline-flex items-center space-x-2 px-5 py-2.5 bg-white/60 dark:bg-white/10 backdrop-blur-md border border-gray-200 dark:border-white/20 rounded-full shadow-lg shadow-pink-500/10 hover:scale-105 transition-transform duration-300">
-                                <Heart className="w-5 h-5 text-pink-600 dark:text-pink-400" />
-                                <span className="text-sm font-semibold text-gray-800 dark:text-white">
-                                    Santé Maternelle
-                                </span>
-                            </div>
-                        </div>
+                <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                    <div className="grid lg:grid-cols-2 gap-12 items-center">
 
-                        {/* Main Title with Stunning Gradient */}
-                        <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black mb-6 leading-tight">
-                            <span className="block text-gray-900 dark:text-white drop-shadow-sm dark:drop-shadow-2xl transition-colors duration-300">
-                                La santé maternelle
-                            </span>
-                            <span className="block bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-400 dark:via-pink-400 dark:to-accent-400 bg-clip-text text-transparent animate-gradient-x pb-4" style={{ backgroundSize: '200% auto' }}>
-                                partout, pour toutes
-                            </span>
-                        </h1>
-
-                        {/* Animated Tagline - Enhanced */}
-                        <div className="h-16 md:h-20 mb-10 overflow-hidden">
-                            <div className="flex items-center justify-center text-xl md:text-3xl lg:text-4xl">
-                                <span
-                                    className={`font-bold bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-300 dark:via-pink-300 dark:to-accent-300 bg-clip-text text-transparent transition-all duration-500 ${isAnimating ? 'opacity-0 transform -translate-y-8' : 'opacity-100 transform translate-y-0'
-                                        }`}
-                                >
-                                    {animatedBenefits[currentBenefitIndex]}
-                                </span>
+                        {/* Left Side: Text Content */}
+                        <div className="text-left animate-fade-in-left">
+                            {/* ... badges ... */}
+                            <div className="flex flex-wrap gap-3 mb-8">
+                                <CrystalBadge
+                                    icon={Radio}
+                                    text="Technologie LoRaWAN"
+                                    iconColorClass="text-primary-600 dark:text-primary-400"
+                                />
+                                <CrystalBadge
+                                    icon={Brain}
+                                    text="IA Explicable"
+                                    iconColorClass="text-purple-600 dark:text-purple-400"
+                                />
+                                <CrystalBadge
+                                    icon={Heart}
+                                    text="Santé Maternelle"
+                                    iconColorClass="text-pink-600 dark:text-pink-400"
+                                />
                             </div>
-                        </div>
 
-                        {/* Description - Centered & Enhanced */}
-                        <p className="text-lg md:text-xl text-gray-700 dark:text-gray-300 mb-12 leading-relaxed max-w-3xl mx-auto font-medium dark:font-light">
-                            Là où la médecine ne va plus, MaterniCare crée un pont vital. Notre écosystème intelligent
-                            atteint les zones sans internet grâce au{' '}
-                            <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-600 dark:from-primary-400 dark:to-blue-400">
-                                LoRaWAN
-                            </span>{' '}
-                            et une{' '}
-                            <span className="font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400">
-                                IA explicable
-                            </span>{' '}
-                            pour offrir à chaque grossesse la sécurité qu'elle mérite.
-                        </p>
+                            {/* Main Title */}
+                            <h1 className="text-5xl md:text-6xl lg:text-7xl font-black mb-6 leading-[1.05] tracking-tight">
+                                <span className="block text-gray-900 dark:text-white transition-colors duration-300 drop-shadow-sm">
+                                    La santé maternelle
+                                </span>
+                                <span className="block bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-400 dark:via-pink-400 dark:to-accent-400 bg-clip-text text-transparent animate-gradient-x pb-2 drop-shadow-sm" style={{ backgroundSize: '200% auto' }}>
+                                    partout, pour toutes
+                                </span>
+                            </h1>
 
-                        {/* CTA Buttons - Premium Design */}
-                        <div className="flex flex-wrap justify-center gap-5">
-                            {isAuthenticated && user?.role === 'medecin' ? (
-                                <Link
-                                    href="/medecin"
-                                    className="group relative inline-flex items-center px-10 py-5 overflow-hidden rounded-2xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
-                                >
-                                    {/* Gradient Background */}
-                                    <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-2xl"></span>
-                                    {/* Shine Effect */}
-                                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
-                                    <span className="relative flex items-center text-white">
-                                        <span>Accéder à mon espace</span>
-                                        <ChevronRight className="ml-2 w-6 h-6 group-hover:translate-x-2 transition-transform" />
+                            {/* Animated Tagline */}
+                            <div className="h-10 md:h-12 mb-8 overflow-hidden">
+                                <div className="flex items-center text-xl md:text-2xl lg:text-3xl">
+                                    <span
+                                        className={`font-semibold tracking-wide bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-300 dark:via-pink-300 dark:to-accent-300 bg-clip-text text-transparent transition-all duration-500 ${isAnimating ? 'opacity-0 transform -translate-y-4' : 'opacity-100 transform translate-y-0'
+                                            }`}
+                                    >
+                                        {animatedBenefits[currentBenefitIndex]}
                                     </span>
-                                </Link>
-                            ) : (
+                                </div>
+                            </div>
+
+                            {/* Description - Increased max-width to fill space */}
+                            <p className="text-lg text-gray-600 dark:text-gray-400 mb-10 leading-relaxed max-w-2xl font-medium tracking-wide">
+                                Là où la médecine ne va plus, MaterniCare crée un pont vital avec son <strong className="text-primary-600 dark:text-primary-400 font-bold">dispositif électronique intelligent</strong>.
+                                Notre kit IoT autonome atteint les zones sans internet pour offrir à chaque grossesse la sécurité qu'elle mérite.
+                            </p>
+
+                            {/* CTA Buttons */}
+                            <div className="flex flex-wrap gap-4 mb-12">
+                                {isAuthenticated && user?.role === 'medecin' ? (
+                                    <Link
+                                        href="/medecin"
+                                        className="group relative inline-flex items-center px-8 py-4 overflow-hidden rounded-xl font-bold text-md transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
+                                    >
+                                        <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-xl"></span>
+                                        <span className="relative flex items-center text-white">
+                                            <span>Mon espace</span>
+                                            <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                        </span>
+                                    </Link>
+                                ) : (
+                                    <Link
+                                        href="/login"
+                                        className="group relative inline-flex items-center px-8 py-4 overflow-hidden rounded-xl font-bold text-md transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
+                                    >
+                                        <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-xl"></span>
+                                        <span className="relative flex items-center text-white">
+                                            <span>Commencer</span>
+                                            <ChevronRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                        </span>
+                                    </Link>
+                                )}
                                 <Link
-                                    href="/login"
-                                    className="group relative inline-flex items-center px-10 py-5 overflow-hidden rounded-2xl font-bold text-lg transition-all duration-300 hover:scale-105 shadow-xl shadow-primary-500/20"
+                                    href="#solution"
+                                    className="group inline-flex items-center px-8 py-4 bg-white/80 dark:bg-white/10 backdrop-blur-md border border-gray-200 dark:border-white/30 text-gray-800 dark:text-white font-bold text-md rounded-xl hover:bg-white hover:dark:bg-white/20 transition-all duration-300 hover:scale-105"
                                 >
-                                    {/* Gradient Background */}
-                                    <span className="absolute inset-0 bg-gradient-to-r from-primary-600 via-pink-600 to-accent-600 dark:from-primary-500 dark:via-pink-500 dark:to-accent-500 rounded-2xl"></span>
-                                    {/* Shine Effect */}
-                                    <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700"></span>
-                                    <span className="relative flex items-center text-white">
-                                        <span>Commencer Maintenant</span>
-                                        <ChevronRight className="ml-2 w-6 h-6 group-hover:translate-x-2 transition-transform" />
-                                    </span>
+                                    <span>Découvrir</span>
                                 </Link>
-                            )}
-                            <Link
-                                href="#solution"
-                                className="group inline-flex items-center px-10 py-5 bg-white/80 dark:bg-white/10 backdrop-blur-md border-2 border-gray-200 dark:border-white/30 text-gray-800 dark:text-white font-bold text-lg rounded-2xl hover:bg-white hover:dark:bg-white/20 transition-all duration-300 hover:scale-105 shadow-lg"
-                            >
-                                <span>En savoir plus</span>
-                                <ChevronRight className="ml-2 w-5 h-5 opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-                            </Link>
+                            </div>
+
+                            {/* Stats Inline */}
+                            <div className="grid grid-cols-3 gap-6 pt-10 border-t border-gray-200 dark:border-white/10">
+                                <div>
+                                    <div className="text-3xl font-black tracking-tight text-primary-600 dark:text-primary-400 font-display">
+                                        <AnimatedCounter end={15} suffix="km" duration={1500} />
+                                    </div>
+                                    <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Portée LoRa</div>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-black tracking-tight text-purple-600 dark:text-purple-400 font-display">
+                                        <AnimatedCounter end={6} duration={1200} />
+                                    </div>
+                                    <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Diagnostics</div>
+                                </div>
+                                <div>
+                                    <div className="text-3xl font-black tracking-tight text-pink-600 dark:text-pink-400 font-display">
+                                        <AnimatedCounter end={7} duration={800} />
+                                    </div>
+                                    <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Paramètres</div>
+                                </div>
+                            </div>
                         </div>
 
-                        {/* Stats Row */}
-                        <div className="mt-16 grid grid-cols-3 gap-8 max-w-2xl mx-auto">
-                            <div className="text-center group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                                    <AnimatedCounter end={15} suffix="+" duration={1500} />
+                        {/* Right Side: Subject with Organic Integration */}
+                        <div className="relative animate-fade-in-right hidden lg:block">
+                            {/* 1. Brand Accents (Glows that match the badges' colors) */}
+                            <div className="absolute top-1/4 -right-20 w-96 h-96 bg-primary-500/30 dark:bg-primary-500/20 rounded-full blur-[110px]"></div>
+                            <div className="absolute bottom-1/4 -left-20 w-96 h-96 bg-pink-500/30 dark:bg-pink-500/20 rounded-full blur-[110px]"></div>
+
+                            {/* 2. The "Stage" - A subtle glass element that anchors the image to the site's UI language */}
+                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] h-[80%] bg-gradient-to-br from-white/10 to-transparent dark:from-white/[0.03] dark:to-transparent backdrop-blur-[2px] rounded-[3rem] border border-white/10 dark:border-white/[0.05] shadow-2xl -rotate-2"></div>
+
+                            {/* 3. Subject Image Container */}
+                            <div className="relative z-10 animate-float-slow transform lg:scale-110 xl:scale-125 origin-center">
+                                <div className="relative">
+                                    <img
+                                        src="/erasebg-femme_enceinte_clair.png"
+                                        alt="Femme enceinte bénéficiant de MaterniCare"
+                                        className="relative z-10 w-full h-auto drop-shadow-[0_20px_40px_rgba(0,0,0,0.15)] dark:hidden transition-all duration-500"
+                                        style={{
+                                            maskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
+                                            WebkitMaskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)'
+                                        }}
+                                    />
+                                    <img
+                                        src="/erasebg-femme_enceinte_sombre.png"
+                                        alt="Femme enceinte bénéficiant de MaterniCare"
+                                        className="relative z-10 w-full h-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.4)] hidden dark:block transition-all duration-500"
+                                        style={{
+                                            maskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
+                                            WebkitMaskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)'
+                                        }}
+                                    />
+
+                                    {/* 4. Contact Shadow (Grounds the person on the stage) */}
+                                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-1/2 h-6 bg-black/10 dark:bg-black/30 rounded-full blur-xl -z-10"></div>
                                 </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">km de portée</div>
-                            </div>
-                            <div className="text-center border-x border-gray-200 dark:border-white/20 group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors">
-                                    <AnimatedCounter end={6} duration={1200} />
-                                </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">diagnostics IA</div>
-                            </div>
-                            <div className="text-center group">
-                                <div className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-1 group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors">
-                                    <AnimatedCounter end={0} duration={800} />
-                                </div>
-                                <div className="text-sm text-gray-600 dark:text-gray-400 font-medium">internet requis</div>
                             </div>
                         </div>
+
                     </div>
                 </div>
 
             </section>
 
             {/* Problem & Solution */}
-            <section id="solution" className="relative overflow-hidden py-20 bg-white dark:bg-gray-900">
+            <section id="solution" className="relative overflow-hidden py-24 bg-white dark:bg-gray-900">
                 <StarfieldBackground starCount={60} fireflyCount={10} />
+
+                {/* Background Decorations */}
+                <div className="absolute top-0 right-0 w-1/3 h-full bg-gradient-to-l from-primary-500/5 to-transparent pointer-events-none"></div>
+                <div className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-pink-500/5 to-transparent pointer-events-none"></div>
+
                 <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <ScrollAnimation direction="up">
-                        <div className="text-center mb-16">
-                            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
+                        <div className="text-center mb-20">
+                            <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-xs font-bold uppercase tracking-widest mb-4">
+                                <Activity className="w-3 h-3" />
+                                <span>Vision & Impact</span>
+                            </div>
+                            <h2 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white mb-6 font-display tracking-tight">
                                 Le Défi de la Santé Maternelle
                             </h2>
-                            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-                                Dans les zones reculées, le suivi médical des femmes enceintes reste un défi majeur.
+                            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-3xl mx-auto leading-relaxed">
+                                Dans les zones reculées du globe, le silence technologique peut être fatal.
+                                Nous transformons ce défi en opportunité.
                             </p>
                         </div>
                     </ScrollAnimation>
 
-                    <div className="grid md:grid-cols-2 gap-8">
+                    <div className="grid lg:grid-cols-2 gap-12 items-stretch relative">
+                        {/* Decorative Connector (Desktop) */}
+                        <div className="hidden lg:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 items-center justify-center z-20">
+                            <div className="w-12 h-12 rounded-full bg-white dark:bg-gray-800 border-4 border-gray-50 dark:border-gray-950 shadow-xl flex items-center justify-center">
+                                <ArrowRight className="w-6 h-6 text-primary-600" />
+                            </div>
+                        </div>
+
+                        {/* Problem Card */}
                         <ScrollAnimation direction="left" delay={200}>
-                            <div className="bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-900/10 dark:to-orange-900/10 rounded-2xl p-8 border border-red-100 dark:border-red-800/30 h-full">
-                                <h3 className="text-2xl font-bold text-red-700 dark:text-red-400 mb-6">Le Problème</h3>
-                                <ul className="space-y-4">
+                            <div className="group relative bg-gradient-to-br from-red-50/50 to-orange-50/50 dark:from-red-900/10 dark:to-orange-900/5 rounded-3xl p-10 border border-red-100 dark:border-red-900/20 shadow-xl h-full transition-all duration-500 hover:shadow-red-500/10">
+                                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-700">
+                                    <AlertCircle className="w-24 h-24 text-red-600" />
+                                </div>
+                                <h3 className="text-3xl font-black text-red-700 dark:text-red-400 mb-8 font-display">Le Problème</h3>
+                                <div className="space-y-6">
                                     {[
-                                        "Zones rurales sans couverture internet",
-                                        "Difficulté d'accès aux centres de santé",
-                                        "Manque de suivi médical régulier",
-                                        "Risques élevés pour la mère et l'enfant"
+                                        { text: "Zones rurales sans couverture internet", icon: WifiOff },
+                                        { text: "Difficulté d'accès aux centres de santé", icon: MapPin },
+                                        { text: "Manque de suivi médical régulier", icon: Activity },
+                                        { text: "Risques élevés pour la mère et l'enfant", icon: AlertCircle }
                                     ].map((item, i) => (
-                                        <li key={i} className="flex items-start text-gray-700 dark:text-gray-300">
-                                            <span className="w-6 h-6 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center text-sm font-bold mr-3 flex-shrink-0">✗</span>
-                                            <span>{item}</span>
-                                        </li>
+                                        <div key={i} className="flex items-center p-4 rounded-2xl bg-white/50 dark:bg-black/20 backdrop-blur-sm border border-white/50 dark:border-white/5 transition-all hover:translate-x-2">
+                                            <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center mr-4 flex-shrink-0 shadow-sm">
+                                                <item.icon className="w-5 h-5" />
+                                            </div>
+                                            <span className="text-gray-800 dark:text-gray-200 font-medium">{item.text}</span>
+                                        </div>
                                     ))}
-                                </ul>
+                                </div>
                             </div>
                         </ScrollAnimation>
 
+                        {/* Solution Card */}
                         <ScrollAnimation direction="right" delay={400}>
-                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/10 dark:to-emerald-900/10 rounded-2xl p-8 border border-green-100 dark:border-green-800/30 h-full">
-                                <h3 className="text-2xl font-bold text-green-700 dark:text-green-400 mb-6">Notre Solution</h3>
-                                <ul className="space-y-4">
+                            <div className="group relative bg-gradient-to-br from-primary-50/50 to-emerald-50/50 dark:from-primary-900/10 dark:to-emerald-900/5 rounded-3xl p-10 border border-primary-100 dark:border-primary-900/20 shadow-xl h-full transition-all duration-500 hover:shadow-primary-500/10">
+                                <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-700">
+                                    <Sparkles className="w-24 h-24 text-primary-600" />
+                                </div>
+                                <h3 className="text-3xl font-black text-primary-700 dark:text-primary-400 mb-8 font-display">Notre Solution</h3>
+                                <div className="space-y-6">
                                     {[
-                                        "Transmission via LoRaWAN sans internet",
-                                        "Collecte automatique des paramètres vitaux",
-                                        "Diagnostic médical à distance",
-                                        "Consultation envoyée par SMS"
+                                        { text: "Transmission via LoRaWAN sans internet", icon: Radio },
+                                        { text: "Collecte automatique des paramètres vitaux", icon: Activity },
+                                        { text: "Diagnostic médical à distance par IA", icon: Brain },
+                                        { text: "Consultation interactive envoyée par SMS", icon: Smartphone }
                                     ].map((item, i) => (
-                                        <li key={i} className="flex items-start text-gray-700 dark:text-gray-300">
-                                            <span className="w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 flex items-center justify-center text-sm font-bold mr-3 flex-shrink-0">✓</span>
-                                            <span>{item}</span>
-                                        </li>
+                                        <div key={i} className="flex items-center p-4 rounded-2xl bg-white/50 dark:bg-black/20 backdrop-blur-sm border border-white/50 dark:border-white/5 transition-all hover:translate-x-2">
+                                            <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center mr-4 flex-shrink-0 shadow-sm">
+                                                <item.icon className="w-5 h-5" />
+                                            </div>
+                                            <span className="text-gray-800 dark:text-gray-200 font-medium">{item.text}</span>
+                                        </div>
                                     ))}
-                                </ul>
+                                </div>
                             </div>
                         </ScrollAnimation>
                     </div>
@@ -477,7 +532,7 @@ export default function HomePage() {
                                         <div className="flex items-center gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg col-span-2">
                                             <Activity className="w-4 h-4 text-yellow-500" />
                                             <div>
-                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Glycémie (Nouveau)</span>
+                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Glycémie</span>
                                                 <p className="text-xs text-gray-500 dark:text-gray-400">4.0-7.0 mmol/L</p>
                                             </div>
                                         </div>
@@ -497,7 +552,7 @@ export default function HomePage() {
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
-                                            Transmission automatique toutes les 4 heures
+                                            transmission automatique des paramètres après leurs prise
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <span className="w-2 h-2 bg-primary-500 rounded-full"></span>

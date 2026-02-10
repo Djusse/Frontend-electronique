@@ -39,6 +39,7 @@ export default function InfirmiersPage() {
     const [showSmsHistoryModal, setShowSmsHistoryModal] = useState(false);
     const [smsHistory, setSmsHistory] = useState<SmsMessage[]>([]);
     const [loadingSmsHistory, setLoadingSmsHistory] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
         if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
@@ -150,20 +151,22 @@ export default function InfirmiersPage() {
 
     const updateInfirmier = async () => {
         if (!selectedInfirmier) return;
-        if (!editFormData.nom || !editFormData.prenom || !editFormData.telephone1) {
-            showToast('Veuillez remplir les champs obligatoires', 'warning');
-            return;
-        }
-
-        if (!isValidInternationalPhone(editFormData.telephone1)) {
-            showToast('Téléphone 1 invalide. Format requis: +237...', 'warning');
-            return;
-        }
+        const errors: Record<string, string> = {};
+        if (!editFormData.nom) errors.nom = 'Le nom est obligatoire';
+        if (!editFormData.prenom) errors.prenom = 'Le prénom est obligatoire';
+        if (!editFormData.telephone1) errors.telephone1 = 'Le téléphone est obligatoire';
+        else if (!isValidInternationalPhone(editFormData.telephone1)) errors.telephone1 = 'Format international requis (+237...)';
 
         if (editFormData.telephone2 && !isValidInternationalPhone(editFormData.telephone2)) {
-            showToast('Téléphone 2 invalide. Format requis: +237...', 'warning');
+            errors.telephone2 = 'Format international requis (+237...)';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors);
             return;
         }
+
+        setFieldErrors({});
 
         try {
             setSaving(true);
@@ -186,20 +189,23 @@ export default function InfirmiersPage() {
     };
 
     const addInfirmier = async () => {
-        if (!newInfirmier.nom || !newInfirmier.prenom || !newInfirmier.telephone1 || !newInfirmier.zoneAffectation) {
-            showToast('Veuillez remplir tous les champs obligatoires', 'warning');
-            return;
-        }
-
-        if (!isValidInternationalPhone(newInfirmier.telephone1)) {
-            showToast('Téléphone 1 invalide. Format requis: +237...', 'warning');
-            return;
-        }
+        const errors: Record<string, string> = {};
+        if (!newInfirmier.nom) errors.nom = 'Le nom est obligatoire';
+        if (!newInfirmier.prenom) errors.prenom = 'Le prénom est obligatoire';
+        if (!newInfirmier.zoneAffectation) errors.zoneAffectation = 'La zone est obligatoire';
+        if (!newInfirmier.telephone1) errors.telephone1 = 'Le téléphone est obligatoire';
+        else if (!isValidInternationalPhone(newInfirmier.telephone1)) errors.telephone1 = 'Format international requis (+237...)';
 
         if (newInfirmier.telephone2 && !isValidInternationalPhone(newInfirmier.telephone2)) {
-            showToast('Téléphone 2 invalide. Format requis: +237...', 'warning');
+            errors.telephone2 = 'Format international requis (+237...)';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors);
             return;
         }
+
+        setFieldErrors({});
 
         try {
             setSaving(true);
@@ -491,46 +497,79 @@ export default function InfirmiersPage() {
                         <div className="p-6 space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Prénom</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Prénom *</label>
                                     <input
                                         type="text"
                                         value={newInfirmier.prenom}
-                                        onChange={(e) => setNewInfirmier({ ...newInfirmier, prenom: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setNewInfirmier({ ...newInfirmier, prenom: e.target.value });
+                                            const newErrors = { ...fieldErrors };
+                                            if (!e.target.value) newErrors.prenom = 'Le prénom est obligatoire';
+                                            else delete newErrors.prenom;
+                                            setFieldErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.prenom ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.prenom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.prenom}</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom *</label>
                                     <input
                                         type="text"
                                         value={newInfirmier.nom}
-                                        onChange={(e) => setNewInfirmier({ ...newInfirmier, nom: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setNewInfirmier({ ...newInfirmier, nom: e.target.value });
+                                            const newErrors = { ...fieldErrors };
+                                            if (!e.target.value) newErrors.nom = 'Le nom est obligatoire';
+                                            else delete newErrors.nom;
+                                            setFieldErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.nom ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.nom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.nom}</p>}
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Zone d'Affectation</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Zone d'Affectation *</label>
                                 <input
                                     type="text"
                                     value={newInfirmier.zoneAffectation}
-                                    onChange={(e) => setNewInfirmier({ ...newInfirmier, zoneAffectation: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                    onChange={(e) => {
+                                        setNewInfirmier({ ...newInfirmier, zoneAffectation: e.target.value });
+                                        const newErrors = { ...fieldErrors };
+                                        if (!e.target.value) newErrors.zoneAffectation = 'La zone est obligatoire';
+                                        else delete newErrors.zoneAffectation;
+                                        setFieldErrors(newErrors);
+                                    }}
+                                    className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.zoneAffectation ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     placeholder="Ex: Yaoundé - Mfoundi"
                                 />
+                                {fieldErrors.zoneAffectation && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.zoneAffectation}</p>}
                             </div>
                             <div>
                                 <PhoneInput
-                                    label="Téléphone 1 (GSM)"
+                                    label="Téléphone 1 (GSM) *"
                                     value={newInfirmier.telephone1}
-                                    onChange={(e) => setNewInfirmier({ ...newInfirmier, telephone1: e.target.value })}
+                                    onChange={(e) => {
+                                        setNewInfirmier({ ...newInfirmier, telephone1: e.target.value });
+                                        const newErrors = { ...fieldErrors };
+                                        if (!e.target.value) newErrors.telephone1 = 'Le téléphone est obligatoire';
+                                        else if (!isValidInternationalPhone(e.target.value)) newErrors.telephone1 = 'Format international requis (+237...)';
+                                        else delete newErrors.telephone1;
+                                        setFieldErrors(newErrors);
+                                    }}
+                                    error={fieldErrors.telephone1}
                                 />
                             </div>
                             <div>
                                 <PhoneInput
                                     label="Téléphone 2 (Optionnel)"
                                     value={newInfirmier.telephone2}
-                                    onChange={(e) => setNewInfirmier({ ...newInfirmier, telephone2: e.target.value })}
+                                    onChange={(e) => {
+                                        setNewInfirmier({ ...newInfirmier, telephone2: e.target.value });
+                                        if (fieldErrors.telephone2) setFieldErrors({ ...fieldErrors, telephone2: '' });
+                                    }}
+                                    error={fieldErrors.telephone2}
                                 />
                             </div>
                         </div>
@@ -647,18 +686,26 @@ export default function InfirmiersPage() {
                                     <input
                                         type="text"
                                         value={editFormData.nom}
-                                        onChange={(e) => setEditFormData({ ...editFormData, nom: e.target.value })}
-                                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
+                                        onChange={(e) => {
+                                            setEditFormData({ ...editFormData, nom: e.target.value });
+                                            if (fieldErrors.nom) setFieldErrors({ ...fieldErrors, nom: '' });
+                                        }}
+                                        className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white transition-all ${fieldErrors.nom ? 'border-red-500 ring-red-500' : 'border-gray-200 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.nom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.nom}</p>}
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prénom *</label>
                                     <input
                                         type="text"
                                         value={editFormData.prenom}
-                                        onChange={(e) => setEditFormData({ ...editFormData, prenom: e.target.value })}
-                                        className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
+                                        onChange={(e) => {
+                                            setEditFormData({ ...editFormData, prenom: e.target.value });
+                                            if (fieldErrors.prenom) setFieldErrors({ ...fieldErrors, prenom: '' });
+                                        }}
+                                        className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white transition-all ${fieldErrors.prenom ? 'border-red-500 ring-red-500' : 'border-gray-200 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.prenom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.prenom}</p>}
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
@@ -666,14 +713,22 @@ export default function InfirmiersPage() {
                                     <PhoneInput
                                         label="Téléphone 1 *"
                                         value={editFormData.telephone1}
-                                        onChange={(e) => setEditFormData({ ...editFormData, telephone1: e.target.value })}
+                                        onChange={(e) => {
+                                            setEditFormData({ ...editFormData, telephone1: e.target.value });
+                                            if (fieldErrors.telephone1) setFieldErrors({ ...fieldErrors, telephone1: '' });
+                                        }}
+                                        error={fieldErrors.telephone1}
                                     />
                                 </div>
                                 <div>
                                     <PhoneInput
                                         label="Téléphone 2"
                                         value={editFormData.telephone2}
-                                        onChange={(e) => setEditFormData({ ...editFormData, telephone2: e.target.value })}
+                                        onChange={(e) => {
+                                            setEditFormData({ ...editFormData, telephone2: e.target.value });
+                                            if (fieldErrors.telephone2) setFieldErrors({ ...fieldErrors, telephone2: '' });
+                                        }}
+                                        error={fieldErrors.telephone2}
                                     />
                                 </div>
                             </div>
@@ -682,9 +737,13 @@ export default function InfirmiersPage() {
                                 <input
                                     type="text"
                                     value={editFormData.zoneAffectation}
-                                    onChange={(e) => setEditFormData({ ...editFormData, zoneAffectation: e.target.value })}
-                                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white"
+                                    onChange={(e) => {
+                                        setEditFormData({ ...editFormData, zoneAffectation: e.target.value });
+                                        if (fieldErrors.zoneAffectation) setFieldErrors({ ...fieldErrors, zoneAffectation: '' });
+                                    }}
+                                    className={`w-full px-4 py-2.5 rounded-xl border bg-white dark:bg-gray-700 focus:ring-2 focus:ring-primary-500 dark:text-white transition-all ${fieldErrors.zoneAffectation ? 'border-red-500 ring-red-500' : 'border-gray-200 dark:border-gray-600'}`}
                                 />
+                                {fieldErrors.zoneAffectation && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.zoneAffectation}</p>}
                             </div>
                         </div>
                         <div className="p-6 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3">

@@ -32,7 +32,8 @@ export default function MedecinDashboard() {
 
     const fetchStats = async () => {
         try {
-            const avgSeconds = await diagnosticApi.getAverageProcessingTime();
+            const adminId = user?.role === 'medecin' ? user.administrateurId : undefined;
+            const avgSeconds = await diagnosticApi.getAverageProcessingTime(adminId);
             if (!avgSeconds) {
                 setAvgTime('~');
                 return;

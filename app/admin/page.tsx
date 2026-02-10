@@ -50,7 +50,7 @@ export default function AdminDashboard() {
             setMedecins(medecinsList);
 
             // Fetch average time directly using diagnosticApi
-            const avgSeconds = await diagnosticApi.getAverageProcessingTime();
+            const avgSeconds = await diagnosticApi.getAverageProcessingTime(adminId);
             if (avgSeconds !== null && avgSeconds !== undefined) {
                 const hours = Math.floor(avgSeconds / 3600);
                 const minutes = Math.floor((avgSeconds % 3600) / 60);
@@ -124,9 +124,16 @@ export default function AdminDashboard() {
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Dispositifs Actifs</p>
                                 <div className="flex items-baseline space-x-2">
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">{stats.dispositifsActifs}</p>
-                                    <span className="text-xs text-blue-500 font-medium">
-                                        {stats.dispositifsEnAttente} en attente
-                                    </span>
+                                    <div className="flex flex-col">
+                                        <span className="text-xs text-blue-500 font-medium whitespace-nowrap">
+                                            {stats.dispositifsEnAttente} en attente
+                                        </span>
+                                        {user?.role === 'SUPER_ADMIN' && (
+                                            <span className="text-xs text-orange-500 font-medium whitespace-nowrap">
+                                                {stats.dispositifsNonAttribue} non attribué
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">sur {stats.totalDispositifs} total</p>
                             </div>
@@ -211,11 +218,11 @@ export default function AdminDashboard() {
 
                     <div className="bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl p-6 text-white">
                         <div className="flex items-center space-x-3 mb-4">
-                            <Clock className="w-6 h-6" />
-                            <h3 className="font-semibold">Temps de Réponse</h3>
+                            <FileText className="w-6 h-6" />
+                            <h3 className="font-semibold">Total Diagnostics</h3>
                         </div>
-                        <p className="text-4xl font-bold">{stats.tempsReponseMoyen}</p>
-                        <p className="text-purple-100 text-sm mt-4">Moyenne ce mois</p>
+                        <p className="text-4xl font-bold">{stats.totalDiagnostics}</p>
+                        <p className="text-purple-100 text-sm mt-4">Tous les diagnostics</p>
                     </div>
 
                     <div className="bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl p-6 text-white">
@@ -289,6 +296,12 @@ export default function AdminDashboard() {
                                 <span className="text-gray-700 dark:text-gray-300">Dispositifs actifs</span>
                                 <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsActifs} / {stats.totalDispositifs}</span>
                             </div>
+                            {user?.role === 'SUPER_ADMIN' && (
+                                <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-xl">
+                                    <span className="text-gray-700 dark:text-gray-300">Dispositifs non attribués</span>
+                                    <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsNonAttribue}</span>
+                                </div>
+                            )}
                             <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
                                 <span className="text-gray-700 dark:text-gray-300">Médecins actifs</span>
                                 <span className="font-bold text-gray-900 dark:text-white">{stats.medecinsActifs} / {stats.totalMedecins}</span>

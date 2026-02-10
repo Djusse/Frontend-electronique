@@ -39,6 +39,7 @@ export default function MedecinsPage() {
     const [editFormData, setEditFormData] = useState({
         nom: '', prenom: '', email: '', tel: '', genre: '' as Genre | '', specialite: '' as SpecialiteMedecin | '', numeroCarteIdentite: ''
     });
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     // Fetch medecins on component mount
     useEffect(() => {
@@ -120,15 +121,22 @@ export default function MedecinsPage() {
 
     const updateMedecin = async () => {
         if (!selectedMedecin) return;
-        if (!editFormData.nom || !editFormData.prenom || !editFormData.email) {
-            showToast('Veuillez remplir les champs obligatoires', 'warning');
+        const errors: Record<string, string> = {};
+        if (!editFormData.nom) errors.nom = 'Le nom est obligatoire';
+        if (!editFormData.prenom) errors.prenom = 'Le prénom est obligatoire';
+        if (!editFormData.email) errors.email = 'L\'email est obligatoire';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editFormData.email)) errors.email = 'Format d\'email invalide';
+
+        if (editFormData.tel && !isValidInternationalPhone(editFormData.tel)) {
+            errors.tel = 'Format international requis (+237...)';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors);
             return;
         }
 
-        if (editFormData.tel && !isValidInternationalPhone(editFormData.tel)) {
-            showToast('Numéro de téléphone invalide. Format requis: +237...', 'warning');
-            return;
-        }
+        setFieldErrors({});
 
         try {
             setSaving(true);
@@ -153,15 +161,22 @@ export default function MedecinsPage() {
     };
 
     const addMedecin = async () => {
-        if (!newMedecin.nom || !newMedecin.prenom || !newMedecin.email) {
-            showToast('Veuillez remplir les champs obligatoires (Nom, Prénom, Email)', 'warning');
+        const errors: Record<string, string> = {};
+        if (!newMedecin.nom) errors.nom = 'Le nom est obligatoire';
+        if (!newMedecin.prenom) errors.prenom = 'Le prénom est obligatoire';
+        if (!newMedecin.email) errors.email = 'L\'email est obligatoire';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newMedecin.email)) errors.email = 'Format d\'email invalide';
+
+        if (newMedecin.tel && !isValidInternationalPhone(newMedecin.tel)) {
+            errors.tel = 'Format international requis (+237...)';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors);
             return;
         }
 
-        if (newMedecin.tel && !isValidInternationalPhone(newMedecin.tel)) {
-            showToast('Numéro de téléphone invalide. Format requis: +237...', 'warning');
-            return;
-        }
+        setFieldErrors({});
 
         try {
             setSaving(true);
@@ -485,42 +500,74 @@ export default function MedecinsPage() {
                         <div className="p-6 space-y-4">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Prénom</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Prénom *</label>
                                     <input
                                         type="text"
                                         value={newMedecin.prenom}
-                                        onChange={(e) => setNewMedecin({ ...newMedecin, prenom: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setNewMedecin({ ...newMedecin, prenom: e.target.value });
+                                            const newErrors = { ...fieldErrors };
+                                            if (!e.target.value) newErrors.prenom = 'Le prénom est obligatoire';
+                                            else delete newErrors.prenom;
+                                            setFieldErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.prenom ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.prenom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.prenom}</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom</label>
+                                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Nom *</label>
                                     <input
                                         type="text"
                                         value={newMedecin.nom}
-                                        onChange={(e) => setNewMedecin({ ...newMedecin, nom: e.target.value })}
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                        onChange={(e) => {
+                                            setNewMedecin({ ...newMedecin, nom: e.target.value });
+                                            const newErrors = { ...fieldErrors };
+                                            if (!e.target.value) newErrors.nom = 'Le nom est obligatoire';
+                                            else delete newErrors.nom;
+                                            setFieldErrors(newErrors);
+                                        }}
+                                        className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.nom ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     />
+                                    {fieldErrors.nom && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.nom}</p>}
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email</label>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email *</label>
                                 <input
                                     type="email"
                                     value={newMedecin.email}
-                                    onChange={(e) => setNewMedecin({ ...newMedecin, email: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                    onChange={(e) => {
+                                        setNewMedecin({ ...newMedecin, email: e.target.value });
+                                        const newErrors = { ...fieldErrors };
+                                        if (!e.target.value) newErrors.email = 'L\'email est obligatoire';
+                                        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.target.value)) newErrors.email = 'Format d\'email invalide';
+                                        else delete newErrors.email;
+                                        setFieldErrors(newErrors);
+                                    }}
+                                    className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.email ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                 />
+                                {fieldErrors.email && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.email}</p>}
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Téléphone</label>
                                 <input
                                     type="tel"
                                     value={newMedecin.tel}
-                                    onChange={(e) => setNewMedecin({ ...newMedecin, tel: e.target.value })}
-                                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none"
+                                    onChange={(e) => {
+                                        setNewMedecin({ ...newMedecin, tel: e.target.value });
+                                        const newErrors = { ...fieldErrors };
+                                        if (e.target.value && !isValidInternationalPhone(e.target.value)) {
+                                            newErrors.tel = 'Format international requis (+237...)';
+                                        } else {
+                                            delete newErrors.tel;
+                                        }
+                                        setFieldErrors(newErrors);
+                                    }}
+                                    className={`w-full px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none ${fieldErrors.tel ? 'border-red-500' : 'border-gray-300 dark:border-gray-600'}`}
                                     placeholder="+237 6XX XX XX XX"
                                 />
+                                {fieldErrors.tel && <p className="mt-1 text-[10px] text-red-500 font-medium">{fieldErrors.tel}</p>}
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">N° CNI</label>

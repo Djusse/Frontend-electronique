@@ -29,8 +29,8 @@ const adminLinks: SidebarLink[] = [
     { href: '/admin/administrateurs', label: 'Administrateurs', icon: Shield, role: 'SUPER_ADMIN' },
     { href: '/admin/medecins', label: 'Médecins', icon: Users, role: 'ADMIN' },
     { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope, role: 'ADMIN' },
-    { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity, role: 'ADMIN' },
-    { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3, role: 'ADMIN' },
+    { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity },
+    { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
 ];
 
 export function AdminSidebar() {

@@ -2,7 +2,9 @@
 
 export interface Dispositif {
     id: number;
-    codeDispositif: string;
+    devEUI: string;
+    appEUI: string;
+    appKey: string;
     nomCentreDeSante: string;
     localisation?: string;
     contact?: string;
@@ -57,7 +59,9 @@ export interface DiagnosticRequest {
 }
 
 export interface DispositifRequest {
-    codeDispositif: string;
+    devEUI: string;
+    appEUI: string;
+    appKey: string;
     nomCentreDeSante: string;
     localisation?: string;
     contact?: string;

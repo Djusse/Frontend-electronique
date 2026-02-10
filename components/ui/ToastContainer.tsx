@@ -25,24 +25,24 @@ const ToastItem = ({ toast }: { toast: Toast }) => {
     return (
         <motion.div
             layout
-            initial={{ opacity: 0, y: 50, scale: 0.3 }}
+            initial={{ opacity: 0, y: -50, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
-            className={`flex items-center w-full max-w-sm mb-3 p-4 rounded-xl shadow-lg border ${bgColors[toast.type]} backdrop-blur-sm`}
+            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
+            className={`flex items-start w-full mb-4 p-5 rounded-2xl shadow-2xl border-2 ${bgColors[toast.type]} backdrop-blur-md`}
         >
-            <div className="shrink-0">
+            <div className="shrink-0 mt-0.5">
                 {icons[toast.type]}
             </div>
-            <div className="ml-3 flex-1">
-                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+            <div className="ml-4 flex-1">
+                <p className="text-base font-semibold text-gray-900 dark:text-gray-100">
                     {toast.message}
                 </p>
             </div>
             <button
                 onClick={() => removeToast(toast.id)}
-                className="ml-4 shrink-0 rounded-lg p-1.5 inline-flex h-8 w-8 items-center justify-center text-gray-400 hover:text-gray-900 focus:ring-2 focus:ring-gray-300 dark:hover:text-white"
+                className="ml-4 shrink-0 rounded-lg p-1.5 inline-flex items-center justify-center text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
             </button>
         </motion.div>
     );
@@ -52,8 +52,8 @@ export const ToastContainer = () => {
     const { toasts } = useToast();
 
     return (
-        <div className="fixed top-4 right-4 z-[9999] flex flex-col items-end pointer-events-none">
-            <div className="pointer-events-auto">
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center pointer-events-none w-full max-w-md px-4">
+            <div className="pointer-events-auto w-full">
                 <AnimatePresence>
                     {toasts.map((toast) => (
                         <ToastItem key={toast.id} toast={toast} />

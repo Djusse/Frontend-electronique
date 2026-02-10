@@ -46,7 +46,7 @@ export interface ParametresApiResponse {
     dispositifId?: number;
     dispositif?: {
         id: number;
-        codeDispositif: string;
+        devEUI: string;
         nomCentreDeSante: string;
         localisation: string;
         contact: string;
@@ -124,7 +124,7 @@ export interface PatientApiData {
     dispositifId: number;
     dispositif: {
         id: number;
-        codeDispositif: string;
+        devEUI: string;
         nomCentreDeSante: string;
         localisation: string;
         contact: string;
@@ -157,7 +157,7 @@ export const patientsApi = {
             dispositifId: p.dispositifId || 0,
             dispositif: {
                 id: p.dispositifId || 0,
-                codeDispositif: '',
+                devEUI: p.deveui || '',
                 nomCentreDeSante: p.nomCentreDeSante || '',
                 localisation: p.localisation || '',
                 contact: '', // Not in DTO
@@ -212,7 +212,7 @@ export const patientsApi = {
             dispositifId: p.dispositifId || 0,
             dispositif: {
                 id: p.dispositifId || 0,
-                codeDispositif: '',
+                devEUI: p.deveui || '',
                 nomCentreDeSante: p.nomCentreDeSante || '',
                 localisation: p.localisation || '',
                 contact: '',
@@ -297,8 +297,9 @@ export const diagnosticApi = {
     },
 
     // Get average processing time
-    getAverageProcessingTime: async (): Promise<number> => {
-        const response = await fetchApi<number | { average: number }>('/diagnostics/stats/average-time');
+    getAverageProcessingTime: async (adminId?: number): Promise<number> => {
+        const url = adminId ? `/diagnostics/stats/average-time?adminId=${adminId}` : '/diagnostics/stats/average-time';
+        const response = await fetchApi<number | { average: number }>(url);
         // Handle potential object response if backend wraps it, though we returned Double directly
         if (typeof response === 'object' && response !== null && 'average' in response) {
             return (response as any).average;

@@ -26,7 +26,10 @@ export default function LoginPage() {
             console.log('Login successful. User:', result.user);
             console.log('Role:', result.user.role);
 
-            if (result.user.role === 'ADMIN' || result.user.role === 'SUPER_ADMIN') {
+            if (result.user.doitChangerMotDePasse) {
+                console.log('User must change password. Redirecting to /change-password');
+                router.push('/change-password');
+            } else if (result.user.role === 'ADMIN' || result.user.role === 'SUPER_ADMIN') {
                 console.log('Redirecting to /admin');
                 router.push('/admin');
             } else {
@@ -60,7 +63,7 @@ export default function LoginPage() {
 
                 {/* Login Form */}
                 <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8">
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form onSubmit={handleSubmit} className="space-y-6" autoComplete="off">
                         {error && (
                             <div className="flex items-center space-x-2 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400">
                                 <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -81,6 +84,7 @@ export default function LoginPage() {
                                     placeholder="Entrez votre email"
                                     className="w-full pl-12 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
                                     required
+                                    autoComplete="off"
                                 />
                             </div>
                         </div>
@@ -98,6 +102,7 @@ export default function LoginPage() {
                                     placeholder="Entrez votre mot de passe"
                                     className="w-full pl-12 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all outline-none"
                                     required
+                                    autoComplete="new-password"
                                 />
                                 <button
                                     type="button"
@@ -134,16 +139,7 @@ export default function LoginPage() {
                         </button>
                     </form>
 
-                    {/* Demo credentials */}
-                    <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-                        <p className="text-sm font-semibold text-blue-800 dark:text-blue-300 mb-2">
-                            🔐 Identifiants de démonstration :
-                        </p>
-                        <div className="space-y-1 text-sm text-blue-700 dark:text-blue-400">
-                            <p><strong>Admin :</strong> admin@maternicare.cm / admin123</p>
-                            <p><strong>Médecin :</strong> medecin@maternicare.cm / medecin123</p>
-                        </div>
-                    </div>
+
                 </div>
 
                 {/* Back to home */}

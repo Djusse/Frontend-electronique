@@ -12,17 +12,30 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
         ...options,
     });
 
+    // Get the response text first to handle both errors and empty bodies
+    const text = await response.text();
+
     if (!response.ok) {
-        const error = await response.json().catch(() => ({ message: 'Erreur serveur' }));
-        throw new Error(error.message || `Erreur ${response.status}`);
+        let errorMsg = `Erreur ${response.status}`;
+        try {
+            const errorData = JSON.parse(text);
+            errorMsg = errorData.message || errorMsg;
+        } catch (e) {
+            // Not a JSON error
+        }
+        throw new Error(errorMsg);
     }
 
-    // Handle 204 No Content
-    if (response.status === 204) {
+    if (!text || response.status === 204) {
         return {} as T;
     }
 
-    return response.json();
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        console.error('Failed to parse JSON response:', text);
+        return {} as T;
+    }
 }
 
 // =====================
@@ -262,42 +275,42 @@ export const dispositifsApi = {
         const data = await fetchApi<any[]>(url);
         return data.map(d => ({
             id: d.id,
-            codeDispositif: d.codeDispositif || '',
-            devEUI: d.deveui,  // Backend returns 'deveui'
+            devEUI: d.deveui,
+            appEUI: d.appeui,
+            appKey: d.appkey,
             infirmierId: d.infirmierLocal?.id || d.infirmierLocalId,
             nomCentreDeSante: d.nomCentreDeSante || '',
             localisation: d.localisation || '',
             contact: d.contact || '',
             statut: d.statut?.toLowerCase() === 'actif' ? 'actif' :
                 d.statut?.toLowerCase() === 'maintenance' ? 'maintenance' :
-                    d.statut?.toLowerCase() === 'en_attente_activation' ? 'en_attente' : 'inactif',
+                    d.statut?.toLowerCase() === 'en_attente' ? 'en_attente' :
+                        d.statut?.toLowerCase() === 'en_attente_activation' ? 'en_attente' :
+                            d.statut?.toLowerCase() === 'non_attribue' ? 'non_attribue' : 'inactif',
             dateInstallation: d.dateInstallation || d.createdAt?.split('T')[0] || '',
             nombrePatients: d.nombreParametres || 0,
             derniereMesure: d.updatedAt,
-            // Store infirmier info for display
-            infirmierNom: d.infirmierLocal ? `${d.infirmierLocal.prenom} ${d.infirmierLocal.nom}` : undefined
+            infirmierNom: d.infirmierLocal ? `${d.infirmierLocal.prenom} ${d.infirmierLocal.nom}` : undefined,
+            administrateurId: d.administrateurId,
+            administrateurNom: d.administrateurNom
         }));
     },
 
     create: async (dispositif: {
-        codeDispositif: string;
-        devEUI?: string;
+        devEUI: string;
+        appEUI: string;
+        appKey: string;
         nomCentreDeSante: string;
         localisation: string;
         contact: string;
-        infirmierLocalId?: number;
-        administrateurId?: number;
     }): Promise<Dispositif> => {
-        // Map frontend field names to backend field names
-        const requestBody: any = {
-            codeDispositif: dispositif.codeDispositif,
-            deveui: dispositif.devEUI,  // Backend expects 'deveui' not 'devEUI'
+        const requestBody = {
+            deveui: dispositif.devEUI,
+            appeui: dispositif.appEUI,
+            appkey: dispositif.appKey,
             nomCentreDeSante: dispositif.nomCentreDeSante,
             localisation: dispositif.localisation,
             contact: dispositif.contact,
-            infirmierLocalId: dispositif.infirmierLocalId,
-            administrateurId: dispositif.administrateurId
-            // statut removed to use backend default (EN_ATTENTE_ACTIVATION)
         };
         const data = await fetchApi<any>('/dispositifs', {
             method: 'POST',
@@ -305,13 +318,13 @@ export const dispositifsApi = {
         });
         return {
             id: data.id,
-            codeDispositif: data.codeDispositif || '',
-            devEUI: data.deveui,  // Backend returns 'deveui'
-            infirmierId: data.infirmierLocalId,
+            devEUI: data.deveui,
+            appEUI: data.appeui,
+            appKey: data.appkey,
             nomCentreDeSante: data.nomCentreDeSante || '',
             localisation: data.localisation || '',
             contact: data.contact || '',
-            statut: data.statut?.toLowerCase() === 'en_attente_activation' ? 'en_attente' : 'actif',
+            statut: 'non_attribue',
             dateInstallation: new Date().toISOString().split('T')[0],
             nombrePatients: 0,
             derniereMesure: undefined
@@ -319,8 +332,9 @@ export const dispositifsApi = {
     },
 
     update: async (id: number, dispositif: Partial<{
-        codeDispositif: string;
         devEUI: string;
+        appEUI: string;
+        appKey: string;
         nomCentreDeSante: string;
         localisation: string;
         contact: string;
@@ -329,8 +343,9 @@ export const dispositifsApi = {
     }>): Promise<Dispositif> => {
         // Map frontend field names to backend field names
         const requestBody: any = {
-            codeDispositif: dispositif.codeDispositif,
-            deveui: dispositif.devEUI,  // Backend expects 'deveui' not 'devEUI'
+            deveui: dispositif.devEUI,
+            appeui: dispositif.appEUI,
+            appkey: dispositif.appKey,
             nomCentreDeSante: dispositif.nomCentreDeSante,
             localisation: dispositif.localisation,
             contact: dispositif.contact,
@@ -343,8 +358,9 @@ export const dispositifsApi = {
         });
         return {
             id: data.id,
-            codeDispositif: data.codeDispositif || '',
-            devEUI: data.deveui,  // Backend returns 'deveui'
+            devEUI: data.deveui,
+            appEUI: data.appeui,
+            appKey: data.appkey,
             infirmierId: data.infirmierLocalId,
             nomCentreDeSante: data.nomCentreDeSante || '',
             localisation: data.localisation || '',
@@ -365,8 +381,9 @@ export const dispositifsApi = {
         });
         return {
             id: data.id,
-            codeDispositif: data.codeDispositif || '',
             devEUI: data.deveui,
+            appEUI: data.appeui,
+            appKey: data.appkey,
             infirmierId: data.infirmierLocalId,
             nomCentreDeSante: data.nomCentreDeSante || '',
             localisation: data.localisation || '',
@@ -386,13 +403,33 @@ export const dispositifsApi = {
         });
         return {
             id: data.id,
-            codeDispositif: data.codeDispositif || '',
             devEUI: data.deveui,
+            appEUI: data.appeui,
+            appKey: data.appkey,
             infirmierId: data.infirmierLocalId,
             nomCentreDeSante: data.nomCentreDeSante || '',
             localisation: data.localisation || '',
             contact: data.contact || '',
             statut: 'actif',
+            dateInstallation: data.createdAt?.split('T')[0] || '',
+            nombrePatients: 0,
+            derniereMesure: data.updatedAt
+        };
+    },
+
+    attribuer: async (id: number, adminId: number): Promise<Dispositif> => {
+        const data = await fetchApi<any>(`/dispositifs/${id}/attribuer?adminId=${adminId}`, {
+            method: 'PATCH',
+        });
+        return {
+            id: data.id,
+            devEUI: data.deveui,
+            appEUI: data.appeui,
+            appKey: data.appkey,
+            nomCentreDeSante: data.nomCentreDeSante || '',
+            localisation: data.localisation || '',
+            contact: data.contact || '',
+            statut: 'en_attente',
             dateInstallation: data.createdAt?.split('T')[0] || '',
             nombrePatients: 0,
             derniereMesure: data.updatedAt
@@ -417,6 +454,7 @@ export interface DashboardStats {
     dispositifsInactifs: number;
     dispositifsMaintenance: number;
     dispositifsEnAttente: number;
+    dispositifsNonAttribue: number;
     totalMedecins: number;
     medecinsActifs: number;
     medecinsInactifs: number;
@@ -433,13 +471,34 @@ export interface DashboardStats {
     diagnosticsCetteSemaine: number;
     diagnosticsCeMois: number;
     tauxReponse: number;
-    tempsReponseMoyen: string;
+}
+
+export interface AdminPerformance {
+    id: number;
+    nom: string;
+    email: string;
+    totalDiagnostics: number;
+}
+
+export interface TrendData {
+    diagnosticsByDay: Record<string, number>;
+    weeklyTrends: Record<string, number>;
+    monthlyTrends: Record<string, number>;
+    quarterlyTrends: Record<string, number>;
+    yearlyTrends: Record<string, number>;
+    emergencyDistribution: Record<string, number>;
+    specialtyDistribution: Record<string, number>;
+    centreActivity: Record<string, number>;
+    adminPerformance: AdminPerformance[];
 }
 
 export const statistiquesApi = {
     getAll: async (adminId?: number): Promise<DashboardStats> => {
         const url = adminId ? `/statistiques?adminId=${adminId}` : '/statistiques';
         return await fetchApi<DashboardStats>(url);
+    },
+    getTrends: async (): Promise<TrendData> => {
+        return await fetchApi<TrendData>('/statistiques/trends');
     }
 };
 
@@ -503,6 +562,12 @@ export interface Administrateur {
     email: string;
     role: 'ADMIN' | 'SUPER_ADMIN';
     statut: 'ACTIF' | 'SUSPENDU' | 'SUPPRIME';
+    numeroCni?: string;
+    tel?: string;
+    tel2?: string;
+    genre?: 'MASCULIN' | 'FEMININ';
+    doitChangerMotDePasse?: boolean;
+    tempPassword?: string;
     createdAt: string;
     updatedAt: string;
 }
@@ -511,6 +576,10 @@ export interface AdministrateurRequest {
     nom: string;
     email: string;
     motDePasse?: string; // Optional for update
+    numeroCni?: string;
+    tel?: string;
+    tel2?: string;
+    genre?: 'MASCULIN' | 'FEMININ';
     role?: 'ADMIN' | 'SUPER_ADMIN';
 }
 
@@ -546,6 +615,16 @@ export const adminManagementApi = {
     delete: async (id: number): Promise<void> => {
         return fetchApi<void>(`/administrateurs/${id}`, {
             method: 'DELETE'
+        });
+    },
+
+    changePassword: async (id: number, oldPassword: string, newPassword: string): Promise<void> => {
+        return fetchApi<void>(`/administrateurs/${id}/password`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                ancienMotDePasse: oldPassword,
+                nouveauMotDePasse: newPassword
+            })
         });
     }
 };
