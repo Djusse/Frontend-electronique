@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Thresholds, DEFAULT_THRESHOLDS, calculateAlerts, seuilsApi } from '@/lib/thresholds';
 
 export default function MedecinDashboard() {
     const { user, isAuthenticated } = useAuth();
@@ -20,6 +21,7 @@ export default function MedecinDashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [avgTime, setAvgTime] = useState<string>('~');
+    const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
 
     useEffect(() => {
         if (!isAuthenticated || user?.role !== 'medecin') {
@@ -28,7 +30,17 @@ export default function MedecinDashboard() {
         }
         fetchPatients();
         fetchStats();
+        fetchThresholds();
     }, [isAuthenticated, user, router]);
+
+    const fetchThresholds = async () => {
+        try {
+            const data = await seuilsApi.getSeuils();
+            setThresholds(data);
+        } catch (e) {
+            console.error("Failed to fetch thresholds", e);
+        }
+    };
 
     const fetchStats = async () => {
         try {
@@ -58,11 +70,27 @@ export default function MedecinDashboard() {
             setLoading(true);
             setError(null);
 
-            // Fetch patients pending diagnosis with their latest params included
-            // Pass adminId if user is a doctor to filter patients by their admin
             const adminId = user?.role === 'medecin' ? user.administrateurId : undefined;
             const patientsData = await patientsApi.getPendingDiagnosis(adminId);
-            setPatients(patientsData);
+
+            // Regrouper par patient et ne garder que la mesure la plus récente
+            const patientsGrouped = patientsData.reduce((acc: PatientWithParams[], current) => {
+                const existing = acc.find(p => p.identifiantPatient === current.identifiantPatient);
+                if (!existing) {
+                    acc.push(current);
+                } else {
+                    const existingDate = new Date(existing.latestParams?.dateMesure || 0);
+                    const currentDate = new Date(current.latestParams?.dateMesure || 0);
+                    if (currentDate > existingDate) {
+                        // Remplacer l'ancienne mesure par la plus récente
+                        const idx = acc.indexOf(existing);
+                        acc[idx] = current;
+                    }
+                }
+                return acc;
+            }, []);
+
+            setPatients(patientsGrouped);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
         } finally {
@@ -77,13 +105,7 @@ export default function MedecinDashboard() {
     const getPatientAlertCount = (patient: PatientWithParams) => {
         const params = patient.latestParams;
         if (!params) return 0;
-
-        let alerts = 0;
-        if (params.temperature < 36.5 || params.temperature > 37.5) alerts++;
-        if (params.pressionArterielleSystolique > 140) alerts++;
-        if (params.frequenceFoetale < 110 || params.frequenceFoetale > 160) alerts++;
-        if (params.glycemie && params.glycemie > 7.0) alerts++;
-        return alerts;
+        return calculateAlerts(params, thresholds).length;
     };
 
     const getLatestParams = (patient: PatientWithParams): Parametres | null => {
@@ -269,19 +291,19 @@ export default function MedecinDashboard() {
                                                 {/* Mini vitals */}
                                                 {!isLocked && latestParams && (
                                                     <div className="hidden md:flex space-x-4 text-sm">
-                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.temperature > 37.5 || latestParams.temperature < 36.5
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.temperature > thresholds.temperatureMax || latestParams.temperature < thresholds.temperatureMin
                                                             ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                                                             : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                                                             }`}>
                                                             {latestParams.temperature.toFixed(1)}°C
                                                         </div>
-                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.pressionArterielleSystolique > 140
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.pressionArterielleSystolique > thresholds.pressionSystoliqueMax || latestParams.pressionArterielleDiastolique > thresholds.pressionDiastoliqueMax
                                                             ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                                                             : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                                                             }`}>
                                                             {latestParams.pressionArterielleSystolique}/{latestParams.pressionArterielleDiastolique}
                                                         </div>
-                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
+                                                        <div className={`px-3 py-1 rounded-lg ${latestParams.frequenceFoetale < thresholds.frequenceFoetaleMin || latestParams.frequenceFoetale > thresholds.frequenceFoetaleMax
                                                             ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400'
                                                             : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'
                                                             }`}>

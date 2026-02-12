@@ -29,7 +29,7 @@ export interface Dispositif {
     infirmierNom?: string;
     nomCentreDeSante: string;
     localisation: string;
-    contact: string;
+    contact?: string;
     statut: 'actif' | 'inactif' | 'maintenance' | 'en_attente' | 'non_attribue';
     dateInstallation: string;
     nombrePatients: number;
@@ -87,6 +87,8 @@ export interface Parametres {
     dateMesure: string;
     semaineGrossesse: number;
     glycemie: number; // Nouveau paramètre IA
+    saturationOxygene?: number; // SpO2 en %
+    dateDernieresRegles?: string; // DDR - Date des dernières règles
     verrouilleParMedecinId?: number; // Lock field
     verrouilleAt?: string; // Lock timestamp
     diagnostic?: Diagnostic; // Lien avec la consultation

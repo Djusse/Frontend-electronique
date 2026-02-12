@@ -41,7 +41,7 @@ export default function StatistiquesPage() {
     const [period, setPeriod] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
 
     useEffect(() => {
-        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+        if (!isAuthenticated || user?.role !== 'ADMIN') {
             router.push('/login');
             return;
         }
@@ -52,27 +52,17 @@ export default function StatistiquesPage() {
         try {
             setLoading(true);
             setError(null);
-            const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
+            const adminId = typeof user?.id === 'string' ? parseInt(user.id) : user?.id;
 
-            const promises: Promise<any>[] = [
+            const [statsData, medecinsList, dispositifsList] = await Promise.all([
                 statistiquesApi.getAll(adminId),
                 medecinsApi.getAll(adminId),
                 dispositifsApi.getAll(adminId)
-            ];
+            ]);
 
-            if (user?.role === 'SUPER_ADMIN') {
-                promises.push(statistiquesApi.getTrends());
-            }
-
-            const results = await Promise.all(promises);
-
-            setStats(results[0]);
-            setMedecins(results[1]);
-            setDispositifs(results[2]);
-
-            if (user?.role === 'SUPER_ADMIN') {
-                setTrendData(results[3]);
-            }
+            setStats(statsData);
+            setMedecins(medecinsList);
+            setDispositifs(dispositifsList);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
         } finally {
@@ -80,7 +70,7 @@ export default function StatistiquesPage() {
         }
     };
 
-    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+    if (!isAuthenticated || user?.role !== 'ADMIN') {
         return null;
     }
 
@@ -195,14 +185,7 @@ export default function StatistiquesPage() {
                             Analyse détaillée des performances de la plateforme
                         </p>
                     </div>
-                    {user?.role === 'SUPER_ADMIN' && (
-                        <div className="flex space-x-2">
-                            <div className="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center">
-                                <Calendar className="w-4 h-4 mr-2 text-primary-500" />
-                                Derniers 30 jours
-                            </div>
-                        </div>
-                    )}
+
                 </div>
 
                 {/* Vue d'ensemble */}
@@ -256,219 +239,7 @@ export default function StatistiquesPage() {
                     </div>
                 </div>
 
-                {user?.role === 'SUPER_ADMIN' && (
-                    <>
-                        {/* Graphiques Principaux */}
-                        <div className="grid lg:grid-cols-2 gap-8 mb-8">
-                            {/* Évolution temporelle */}
-                            <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-700">
-                                <div className="flex flex-col md:flex-row items-center justify-between mb-8 space-y-4 md:space-y-0">
-                                    <div>
-                                        <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-                                            <LineIcon className="w-6 h-6 mr-3 text-blue-500" />
-                                            Activité
-                                        </h2>
-                                        <p className="text-sm text-gray-500 mt-1">
-                                            {period === 'week' ? "7 derniers jours" :
-                                                period === 'month' ? "30 derniers jours" :
-                                                    period === 'quarter' ? "90 derniers jours" : "12 derniers mois"}
-                                        </p>
-                                    </div>
-                                    <div className="flex bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl">
-                                        {(['week', 'month', 'quarter', 'year'] as const).map((p) => (
-                                            <button
-                                                key={p}
-                                                onClick={() => setPeriod(p)}
-                                                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${period === p
-                                                    ? 'bg-white dark:bg-gray-600 text-gray-900 dark:text-white shadow-sm'
-                                                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-                                                    }`}
-                                            >
-                                                {p === 'week' ? 'Semaine' :
-                                                    p === 'month' ? 'Mois' :
-                                                        p === 'quarter' ? 'Trimestre' : 'Année'}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                                <div className="h-[350px] w-full">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <AreaChart data={lineData}>
-                                            <defs>
-                                                <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.15} />
-                                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                                </linearGradient>
-                                            </defs>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                                            <XAxis
-                                                dataKey="day"
-                                                axisLine={false}
-                                                tickLine={false}
-                                                tick={{ fill: '#9ca3af', fontSize: 12 }}
-                                                minTickGap={30}
-                                                interval={period === 'week' ? 0 : 'preserveStartEnd'}
-                                            />
-                                            <YAxis
-                                                axisLine={false}
-                                                tickLine={false}
-                                                tick={{ fill: '#9ca3af', fontSize: 12 }}
-                                            />
-                                            <Tooltip
-                                                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04)', backgroundColor: 'rgba(255, 255, 255, 0.95)' }}
-                                            />
-                                            <Area
-                                                type="monotone"
-                                                dataKey="count"
-                                                name="Diagnostics"
-                                                stroke="#3b82f6"
-                                                strokeWidth={4}
-                                                fillOpacity={1}
-                                                fill="url(#colorCount)"
-                                                animationDuration={1500}
-                                            />
-                                        </AreaChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
 
-                            {/* Répartition Urgence */}
-                            <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-700">
-                                <div className="flex items-center justify-between mb-8">
-                                    <div>
-                                        <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
-                                            <PieIcon className="w-6 h-6 mr-3 text-red-500" />
-                                            Niveaux de Gravité
-                                        </h2>
-                                        <p className="text-sm text-gray-500 mt-1">Répartition des diagnostics par urgence</p>
-                                    </div>
-                                </div>
-                                <div className="h-[350px] w-full flex items-center">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <PieChart>
-                                            <Pie
-                                                data={pieData}
-                                                innerRadius={85}
-                                                outerRadius={120}
-                                                paddingAngle={8}
-                                                dataKey="value"
-                                                animationDuration={1000}
-                                            >
-                                                {pieData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
-                                            </Pie>
-                                            <Tooltip
-                                                contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
-                                            />
-                                            <Legend verticalAlign="bottom" height={36} iconType="circle" />
-                                        </PieChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="grid lg:grid-cols-3 gap-8 mb-8">
-                            {/* Spécialités */}
-                            <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
-                                    <Activity className="w-5 h-5 mr-2 text-purple-500" />
-                                    Par Spécialité
-                                </h3>
-                                <div className="h-64">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={barDataSpecialty} layout="vertical">
-                                            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f3f4f6" />
-                                            <XAxis type="number" hide />
-                                            <YAxis
-                                                dataKey="name"
-                                                type="category"
-                                                axisLine={false}
-                                                tickLine={false}
-                                                width={100}
-                                                tick={{ fill: '#4b5563', fontSize: 11 }}
-                                            />
-                                            <Tooltip cursor={{ fill: 'transparent' }} />
-                                            <Bar dataKey="value" fill="#8b5cf6" radius={[0, 4, 4, 0]} name="Diagnostics" />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
-
-                            {/* Centres de Santé */}
-                            <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
-                                    <MapPin className="w-5 h-5 mr-2 text-green-500" />
-                                    Activité par Centre
-                                </h3>
-                                <div className="h-64">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={barDataCentre}>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f3f4f6" />
-                                            <XAxis
-                                                dataKey="name"
-                                                axisLine={false}
-                                                tickLine={false}
-                                                tick={{ fill: '#4b5563', fontSize: 10 }}
-                                                interval={0}
-                                                angle={-15}
-                                                textAnchor="end"
-                                            />
-                                            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9ca3af', fontSize: 12 }} />
-                                            <Tooltip />
-                                            <Bar dataKey="value" fill="#10b981" radius={[4, 4, 0, 0]} name="Diagnostics" />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            </div>
-
-                            {/* Dispositifs */}
-                            <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
-                                    <Activity className="w-5 h-5 mr-2 text-blue-500" />
-                                    État du Parc
-                                </h3>
-                                <div className="flex justify-center mb-6">
-                                    <div className="relative w-40 h-40">
-                                        <svg className="w-full h-full" viewBox="0 0 100 100">
-                                            <circle cx="50" cy="50" r="40" fill="none" stroke="#f3f4f6" strokeWidth="10" className="dark:stroke-gray-700" />
-                                            <circle
-                                                cx="50" cy="50" r="40"
-                                                fill="none"
-                                                stroke="#10b981"
-                                                strokeWidth="10"
-                                                strokeDasharray={`${(dispositifsParStatut.actif / totalDispositifs) * 251.2} 251.2`}
-                                                strokeDashoffset="0"
-                                                strokeLinecap="round"
-                                                transform="rotate(-90 50 50)"
-                                            />
-                                        </svg>
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                            <div className="text-center">
-                                                <p className="text-3xl font-bold text-gray-900 dark:text-white">{totalDispositifs}</p>
-                                                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Total</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="space-y-3">
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-600 dark:text-gray-400">Actifs</span>
-                                        <span className="font-bold text-green-600">{dispositifsParStatut.actif}</span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-600 dark:text-gray-400">Maintenance</span>
-                                        <span className="font-bold text-yellow-500">{dispositifsParStatut.maintenance}</span>
-                                    </div>
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-600 dark:text-gray-400">Inactifs</span>
-                                        <span className="font-bold text-gray-400">{dispositifsParStatut.inactif}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </>
-                )}
 
                 {/* Objectifs de Période (Ancien design mais épuré) */}
                 <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -516,25 +287,25 @@ export default function StatistiquesPage() {
                 </div>
 
                 <div className="grid lg:grid-cols-3 gap-8">
-                    {/* Top Administrateurs - Large */}
+                    {/* Top Médecins - Large */}
                     <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-3xl shadow-xl border border-gray-100 dark:border-gray-700 overflow-hidden">
                         <div className="p-8 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                             <div>
                                 <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
                                     <Users className="w-6 h-6 mr-3 text-primary-500" />
-                                    Performances par Administrateurs
+                                    Performances par Médecins
                                 </h2>
-                                <p className="text-sm text-gray-500 mt-1">Classement basé sur le volume d&apos;activité des médecins supervisés</p>
+                                <p className="text-sm text-gray-500 mt-1">Classement basé sur le nombre de diagnostics effectués</p>
                             </div>
                         </div>
                         <div className="p-8">
                             <div className="space-y-6">
-                                {trendData?.adminPerformance?.slice(0, 5).map((admin, index) => {
-                                    const maxDiag = trendData.adminPerformance[0]?.totalDiagnostics || 1;
-                                    const percentage = (admin.totalDiagnostics / maxDiag) * 100;
+                                {topMedecins.length > 0 ? topMedecins.map((medecin, index) => {
+                                    const maxDiag = topMedecins[0]?.nombreDiagnostics || 1;
+                                    const percentage = (medecin.nombreDiagnostics / maxDiag) * 100;
 
                                     return (
-                                        <div key={admin.id} className="relative group">
+                                        <div key={medecin.id} className="relative group">
                                             <div className="flex items-center justify-between mb-3">
                                                 <div className="flex items-center space-x-4">
                                                     <div className={`w-10 h-10 flex items-center justify-center rounded-2xl font-bold transition-colors ${index === 0 ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30' :
@@ -546,14 +317,14 @@ export default function StatistiquesPage() {
                                                     </div>
                                                     <div>
                                                         <span className="font-bold text-gray-900 dark:text-white block group-hover:text-primary-600 transition-colors">
-                                                            {admin.nom}
+                                                            Dr. {medecin.prenom} {medecin.nom}
                                                         </span>
-                                                        <span className="text-xs text-gray-500 font-medium">{admin.email}</span>
+                                                        <span className="text-xs text-gray-500 font-medium">{medecin.specialite || 'Généraliste'}</span>
                                                     </div>
                                                 </div>
                                                 <div className="text-right">
                                                     <span className="text-xl font-black text-gray-900 dark:text-white">
-                                                        {admin.totalDiagnostics}
+                                                        {medecin.nombreDiagnostics}
                                                     </span>
                                                     <span className="text-[10px] text-gray-400 uppercase font-bold block">Diagnostics</span>
                                                 </div>
@@ -570,7 +341,12 @@ export default function StatistiquesPage() {
                                             </div>
                                         </div>
                                     );
-                                }) || <p className="text-gray-500 text-center">Aucune donnée disponible</p>}
+                                }) : (
+                                    <div className="text-center py-10">
+                                        <Users className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                                        <p className="text-gray-500">Aucune donnée de performance disponible</p>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

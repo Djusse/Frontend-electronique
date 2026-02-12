@@ -8,7 +8,7 @@ import { Navigation } from '@/components/Navigation';
 import { diagnosticApi, DiagnosticApiResponse, parametresApi, ParametresApiResponse } from '@/lib/medecinApi';
 import {
     ArrowLeft, Calendar, User, Clock, AlertTriangle, FileText,
-    Activity, Thermometer, TrendingUp, Heart, Droplet, Users
+    Activity, Thermometer, TrendingUp, Heart, Droplet, Users, Wind, CalendarDays
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -215,6 +215,41 @@ export default function DiagnosticDetailPage() {
                                 <div className="text-lg font-semibold text-gray-900 dark:text-white">
                                     {parametres.glycemie || '-'} mmol/L
                                 </div>
+                            </div>
+
+                            {/* Saturation O₂ */}
+                            <div className="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
+                                <div className="flex items-center gap-2 mb-1 text-sm text-gray-500 dark:text-gray-400">
+                                    <Wind className="w-4 h-4" /> SpO₂
+                                </div>
+                                <div className="text-lg font-semibold text-gray-900 dark:text-white">
+                                    {parametres.saturationOxygene ? `${parametres.saturationOxygene}%` : '-'}
+                                </div>
+                            </div>
+
+                            {/* DDR + DPA */}
+                            <div className="p-3 bg-violet-50 dark:bg-violet-900/20 rounded-lg col-span-2">
+                                <div className="flex items-center gap-2 mb-1 text-sm text-gray-500 dark:text-gray-400">
+                                    <CalendarDays className="w-4 h-4" /> Dates Obstétricales
+                                </div>
+                                {parametres.dateDernieresRegles ? (
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">DDR</p>
+                                            <p className="text-base font-semibold text-gray-900 dark:text-white">
+                                                {format(new Date(parametres.dateDernieresRegles), 'dd MMM yyyy', { locale: fr })}
+                                            </p>
+                                        </div>
+                                        <div>
+                                            <p className="text-xs text-gray-500 dark:text-gray-400">DPA (Accouchement)</p>
+                                            <p className="text-base font-semibold text-violet-700 dark:text-violet-300">
+                                                {format(new Date(new Date(parametres.dateDernieresRegles).getTime() + 280 * 24 * 60 * 60 * 1000), 'dd MMM yyyy', { locale: fr })}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="text-lg font-semibold text-gray-900 dark:text-white">-</div>
+                                )}
                             </div>
                         </div>
                     </div>

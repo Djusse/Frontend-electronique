@@ -11,10 +11,11 @@ import { patientsApi, PatientWithParams, diagnosticApi, aiApi, AIPredictionRespo
 import {
     Heart, Activity, Thermometer, TrendingUp, User, Brain, BarChart3,
     Clock, Send, ChevronLeft, AlertTriangle, CheckCircle, Shield,
-    Phone, MapPin, History, X, Sparkles, Users, Zap, Loader2, FileText, Droplet
+    Phone, MapPin, History, X, Sparkles, Users, Zap, Loader2, FileText, Droplet, Wind, CalendarDays
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Thresholds, DEFAULT_THRESHOLDS, calculateAlerts, Alert as VitalAlert, seuilsApi } from '@/lib/thresholds';
 import AIRatingStars from '@/components/AIRatingStars';
 import PatientParametersChart from '@/components/PatientParametersChart';
 import PatientSidebar, { PatientTab } from '@/components/PatientSidebar';
@@ -77,6 +78,7 @@ export default function PatientDetailPage() {
     const [showAIPanel, setShowAIPanel] = useState(false);
     const [aiRating, setAiRating] = useState<number | null>(null);
     const [aiServiceUnavailable, setAiServiceUnavailable] = useState(false);
+    const [thresholds, setThresholds] = useState<Thresholds>(DEFAULT_THRESHOLDS);
 
     // Navigation state
     const [activeTab, setActiveTab] = useState<PatientTab>('overview');
@@ -87,7 +89,17 @@ export default function PatientDetailPage() {
             return;
         }
         fetchPatientData();
+        fetchThresholds();
     }, [isAuthenticated, user, router, patientId]);
+
+    const fetchThresholds = async () => {
+        try {
+            const data = await seuilsApi.getSeuils();
+            setThresholds(data);
+        } catch (e) {
+            console.error("Failed to fetch thresholds", e);
+        }
+    };
 
     // Unlock on unmount
     useEffect(() => {
@@ -146,7 +158,9 @@ export default function PatientDetailPage() {
             // Fetch patient history using identifiantPatient (required by backend)
             try {
                 const history = await patientsApi.getHistory(foundPatient.identifiantPatient);
-                setPatientHistory(history);
+                // Ensure descending order (newest first)
+                const sortedHistory = [...history].sort((a, b) => b.id - a.id);
+                setPatientHistory(sortedHistory);
             } catch (historyErr) {
                 // If history fetch fails, use latestParams if available
                 if (foundPatient.latestParams) {
@@ -194,31 +208,12 @@ export default function PatientDetailPage() {
         );
     }
 
-    const latestParams = patientHistory[0];
+    const latestParams = patientHistory.find(p => p.id === patientId) || patientHistory[0];
     const recentParams = patientHistory.slice(0, 4);
     const olderParams = patientHistory.slice(4);
 
     const getVitalAlerts = (params: Parametres) => {
-        const alerts: { type: string; message: string }[] = [];
-        if (params.temperature < 36.5) {
-            alerts.push({ type: 'warning', message: 'Température basse' });
-        } else if (params.temperature > 37.5) {
-            alerts.push({ type: 'danger', message: 'Température élevée' });
-        }
-        if (params.pressionArterielleSystolique > 140) {
-            alerts.push({ type: 'danger', message: 'Tension artérielle élevée' });
-        }
-        if (params.frequenceFoetale < 110) {
-            alerts.push({ type: 'warning', message: 'Fréquence fœtale basse' });
-        } else if (params.frequenceFoetale > 160) {
-            alerts.push({ type: 'danger', message: 'Fréquence fœtale élevée' });
-        }
-        if (params.glycemie && params.glycemie > 7.0) {
-            alerts.push({ type: 'warning', message: 'Glycémie élevée' });
-        } else if (params.glycemie && params.glycemie > 11.0) {
-            alerts.push({ type: 'danger', message: 'Hyperglycémie sévère' });
-        }
-        return alerts;
+        return calculateAlerts(params, thresholds);
     };
 
     // Lancer la prédiction IA
@@ -526,9 +521,9 @@ export default function PatientDetailPage() {
                                     </div>
 
                                     {/* Température */}
-                                    <div className={`p-4 rounded-xl ${latestParams.temperature > 37.5 || latestParams.temperature < 36.5
+                                    <div className={`p-4 rounded-xl ${latestParams.temperature > thresholds.temperatureMax || latestParams.temperature < thresholds.temperatureMin
                                         ? 'bg-red-50 dark:bg-red-900/20'
-                                        : 'bg-orange-50 dark:bg-orange-900/20'
+                                        : 'bg-primary-50 dark:bg-primary-900/20'
                                         }`}>
                                         <div className="flex items-center space-x-2 mb-2">
                                             <Thermometer className={`w-5 h-5 ${latestParams.temperature > 37.5 || latestParams.temperature < 36.5
@@ -543,7 +538,7 @@ export default function PatientDetailPage() {
                                     </div>
 
                                     {/* PA Systolique */}
-                                    <div className={`p-4 rounded-xl ${latestParams.pressionArterielleSystolique > 140
+                                    <div className={`p-4 rounded-xl ${latestParams.pressionArterielleSystolique > thresholds.pressionSystoliqueMax || latestParams.pressionArterielleDiastolique > thresholds.pressionDiastoliqueMax
                                         ? 'bg-red-50 dark:bg-red-900/20'
                                         : 'bg-blue-50 dark:bg-blue-900/20'
                                         }`}>
@@ -577,9 +572,9 @@ export default function PatientDetailPage() {
                                     </div>
 
                                     {/* Fréquence Fœtale */}
-                                    <div className={`p-4 rounded-xl ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
+                                    <div className={`p-4 rounded-xl ${latestParams.frequenceFoetale < thresholds.frequenceFoetaleMin || latestParams.frequenceFoetale > thresholds.frequenceFoetaleMax
                                         ? 'bg-red-50 dark:bg-red-900/20'
-                                        : 'bg-pink-50 dark:bg-pink-900/20'
+                                        : 'bg-rose-50 dark:bg-rose-900/20'
                                         }`}>
                                         <div className="flex items-center space-x-2 mb-2">
                                             <Heart className={`w-5 h-5 ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
@@ -594,7 +589,7 @@ export default function PatientDetailPage() {
                                     </div>
 
                                     {/* Glycémie */}
-                                    <div className={`p-4 rounded-xl ${latestParams.glycemie > 7.0
+                                    <div className={`p-4 rounded-xl ${latestParams.glycemie > thresholds.glycemieMax
                                         ? 'bg-red-50 dark:bg-red-900/20'
                                         : 'bg-cyan-50 dark:bg-cyan-900/20'
                                         }`}>
@@ -608,6 +603,61 @@ export default function PatientDetailPage() {
                                         <p className="text-2xl font-bold text-gray-900 dark:text-white">
                                             {latestParams.glycemie ? latestParams.glycemie.toFixed(1) : '-'} <span className="text-sm font-normal">mmol/L</span>
                                         </p>
+                                    </div>
+
+                                    {/* Saturation O₂ */}
+                                    <div className={`p-4 rounded-xl ${latestParams.saturationOxygene && latestParams.saturationOxygene < thresholds.saturationOxygeneMin
+                                        ? 'bg-red-50 dark:bg-red-900/20'
+                                        : 'bg-teal-50 dark:bg-teal-900/20'
+                                        }`}>
+                                        <div className="flex items-center space-x-2 mb-2">
+                                            <Wind className={`w-5 h-5 ${latestParams.saturationOxygene && latestParams.saturationOxygene < 95
+                                                ? 'text-red-600 dark:text-red-400'
+                                                : 'text-teal-600 dark:text-teal-400'
+                                                }`} />
+                                            <span className="text-sm text-gray-600 dark:text-gray-400">SpO₂</span>
+                                        </div>
+                                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                                            {latestParams.saturationOxygene ? `${latestParams.saturationOxygene}` : '-'} <span className="text-sm font-normal">%</span>
+                                        </p>
+                                    </div>
+
+                                    {/* Date dernières règles + DPA */}
+                                    <div className="p-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 col-span-2">
+                                        <div className="flex items-center space-x-2 mb-2">
+                                            <CalendarDays className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                                            <span className="text-sm text-gray-600 dark:text-gray-400">Dates Obstétricales</span>
+                                        </div>
+                                        {latestParams.dateDernieresRegles ? (
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">DDR (Dernières règles)</p>
+                                                    <p className="text-lg font-bold text-gray-900 dark:text-white">
+                                                        {format(new Date(latestParams.dateDernieresRegles), 'dd MMM yyyy', { locale: fr })}
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">DPA (Accouchement prévu)</p>
+                                                    <p className="text-lg font-bold text-violet-700 dark:text-violet-300">
+                                                        {format(new Date(new Date(latestParams.dateDernieresRegles).getTime() + 280 * 24 * 60 * 60 * 1000), 'dd MMM yyyy', { locale: fr })}
+                                                    </p>
+                                                    {(() => {
+                                                        const dpa = new Date(new Date(latestParams.dateDernieresRegles).getTime() + 280 * 24 * 60 * 60 * 1000);
+                                                        const today = new Date();
+                                                        const diff = Math.ceil((dpa.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                                                        if (diff > 0) {
+                                                            return <p className="text-xs mt-1 text-violet-600 dark:text-violet-400">dans {diff} jours</p>;
+                                                        } else if (diff === 0) {
+                                                            return <p className="text-xs mt-1 text-red-600 dark:text-red-400 font-bold">Aujourd&apos;hui !</p>;
+                                                        } else {
+                                                            return <p className="text-xs mt-1 text-red-600 dark:text-red-400">Dépassé de {Math.abs(diff)} jours</p>;
+                                                        }
+                                                    })()}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <p className="text-2xl font-bold text-gray-900 dark:text-white">-</p>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -921,49 +971,66 @@ export default function PatientDetailPage() {
                                                 <th className="pb-3 font-semibold">TA</th>
                                                 <th className="pb-3 font-semibold">FCF</th>
                                                 <th className="pb-3 font-semibold">Glycémie</th>
+                                                <th className="pb-3 font-semibold">SpO₂</th>
+                                                <th className="pb-3 font-semibold">DDR</th>
                                                 <th className="pb-3 font-semibold">Diagnostic</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                                            {recentParams.map((p, idx) => (
-                                                <tr key={p.id} className={idx === 0 ? 'bg-primary-50 dark:bg-primary-900/10' : ''}>
-                                                    <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
-                                                        {format(new Date(p.dateMesure), 'dd/MM/yy', { locale: fr })}
-                                                        {idx === 0 && <span className="ml-2 text-xs text-primary-600 dark:text-primary-400">(actuel)</span>}
-                                                    </td>
-                                                    <td className={`py-3 text-sm font-medium ${p.temperature > 37.5 || p.temperature < 36.5
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-gray-900 dark:text-white'
-                                                        }`}>{p.temperature.toFixed(1)}</td>
-                                                    <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)}</td>
-                                                    <td className={`py-3 text-sm font-medium ${p.pressionArterielleSystolique > 140
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-gray-900 dark:text-white'
-                                                        }`}>{p.pressionArterielleSystolique}/{p.pressionArterielleDiastolique}</td>
-                                                    <td className={`py-3 text-sm font-medium ${p.frequenceFoetale < 110 || p.frequenceFoetale > 160
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-gray-900 dark:text-white'
-                                                        }`}>{p.frequenceFoetale}</td>
-                                                    <td className={`py-3 text-sm font-medium ${p.glycemie > 7.0 || p.glycemie < 3.5
-                                                        ? 'text-red-600 dark:text-red-400'
-                                                        : 'text-gray-900 dark:text-white'
-                                                        }`}>{p.glycemie?.toFixed(1) || '-'}</td>
-                                                    <td className="py-3 text-sm">
-                                                        {p.diagnostic ? (
-                                                            <button
-                                                                onClick={() => setSelectedDiagnostic(p.diagnostic!)}
-                                                                className="flex items-center text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 transition-colors"
-                                                                title={`Diagnostic par ${p.diagnostic.medecinNom || 'médecin'}`}
-                                                            >
-                                                                <FileText className="w-4 h-4 mr-1" />
-                                                                <span className="hidden md:inline">Voir</span>
-                                                            </button>
-                                                        ) : (
-                                                            <span className="text-orange-500 text-xs">En attente</span>
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                            {[...patientHistory].sort((a, b) => new Date(b.dateMesure).getTime() - new Date(a.dateMesure).getTime()).slice(0, 5).map((p) => {
+                                                const alerts = calculateAlerts(p, thresholds); // Assuming 'thresholds' is available in scope
+                                                const hasAlert = (field: string) => alerts.some(a => a.field === field);
+                                                const isCritical = (field: string) => alerts.some(a => a.field === field && a.type === 'danger');
+
+                                                return (
+                                                    <tr key={p.id} className={p.id === latestParams?.id ? 'bg-primary-50 dark:bg-primary-900/10' : ''}>
+                                                        <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
+                                                            {format(new Date(p.dateMesure), 'dd/MM/yy', { locale: fr })}
+                                                            {p.id === latestParams?.id && <span className="ml-2 text-xs text-primary-600 dark:text-primary-400">(actuel)</span>}
+                                                        </td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('temperature')
+                                                            ? (isCritical('temperature') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.temperature.toFixed(1)}</td>
+                                                        <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)}</td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('pressionArterielleSystolique') || hasAlert('pressionArterielleDiastolique')
+                                                            ? 'text-red-600 dark:text-red-400'
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.pressionArterielleSystolique}/{p.pressionArterielleDiastolique}</td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('frequenceFoetale')
+                                                            ? (isCritical('frequenceFoetale') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.frequenceFoetale}</td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('glycemie')
+                                                            ? (isCritical('glycemie') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.glycemie?.toFixed(1) || '-'}</td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('saturationOxygene')
+                                                            ? (isCritical('saturationOxygene') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.saturationOxygene ? `${p.saturationOxygene}%` : '-'}</td>
+                                                        <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
+                                                            {p.dateDernieresRegles
+                                                                ? format(new Date(p.dateDernieresRegles), 'dd/MM/yy', { locale: fr })
+                                                                : '-'}
+                                                        </td>
+                                                        <td className="py-3 text-sm">
+                                                            {p.diagnostic ? (
+                                                                <button
+                                                                    onClick={() => setSelectedDiagnostic(p.diagnostic!)}
+                                                                    className="flex items-center text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 transition-colors"
+                                                                    title={`Diagnostic par ${p.diagnostic.medecinNom || 'médecin'}`}
+                                                                >
+                                                                    <FileText className="w-4 h-4 mr-1" />
+                                                                    <span className="hidden md:inline">Voir</span>
+                                                                </button>
+                                                            ) : (
+                                                                <span className="text-orange-500 text-xs">En attente</span>
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
                                 </div>
@@ -1005,52 +1072,69 @@ export default function PatientDetailPage() {
                                             <th className="pb-3 font-semibold">Dia.</th>
                                             <th className="pb-3 font-semibold">FCF</th>
                                             <th className="pb-3 font-semibold">Glyc.</th>
+                                            <th className="pb-3 font-semibold">SpO₂</th>
+                                            <th className="pb-3 font-semibold">DDR</th>
                                             <th className="pb-3 font-semibold">Diagnostic</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                                        {patientHistory.map((p, idx) => (
-                                            <tr key={p.id} className={idx === 0 ? 'bg-primary-50 dark:bg-primary-900/10' : ''}>
-                                                <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
-                                                    {format(new Date(p.dateMesure), 'dd/MM/yyyy HH:mm', { locale: fr })}
-                                                </td>
-                                                <td className="py-3 text-sm text-gray-900 dark:text-white">{p.semaineGrossesse}</td>
-                                                <td className={`py-3 text-sm font-medium ${p.temperature > 37.5 || p.temperature < 36.5
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : 'text-gray-900 dark:text-white'
-                                                    }`}>{p.temperature.toFixed(1)}°C</td>
-                                                <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)} kg</td>
-                                                <td className={`py-3 text-sm font-medium ${p.pressionArterielleSystolique > 140
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : 'text-gray-900 dark:text-white'
-                                                    }`}>{p.pressionArterielleSystolique}</td>
-                                                <td className={`py-3 text-sm font-medium ${p.pressionArterielleDiastolique > 90
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : 'text-gray-900 dark:text-white'
-                                                    }`}>{p.pressionArterielleDiastolique}</td>
-                                                <td className={`py-3 text-sm font-medium ${p.frequenceFoetale < 110 || p.frequenceFoetale > 160
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : 'text-gray-900 dark:text-white'
-                                                    }`}>{p.frequenceFoetale} bpm</td>
-                                                <td className={`py-3 text-sm font-medium ${p.glycemie > 7.0 || p.glycemie < 3.5
-                                                    ? 'text-red-600 dark:text-red-400'
-                                                    : 'text-gray-900 dark:text-white'
-                                                    }`}>{p.glycemie?.toFixed(1) || '-'}</td>
-                                                <td className="py-3 text-sm">
-                                                    {p.diagnostic ? (
-                                                        <button
-                                                            onClick={() => setSelectedDiagnostic(p.diagnostic!)}
-                                                            className="p-1 text-green-600 hover:bg-green-50 rounded dark:text-green-400 dark:hover:bg-green-900/20 transition-colors"
-                                                            title={`Par Dr. ${p.diagnostic.medecinNom || 'médecin'}`}
-                                                        >
-                                                            <FileText className="w-4 h-4" />
-                                                        </button>
-                                                    ) : (
-                                                        <span className="text-orange-500 text-xs">En attente</span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                        {[...patientHistory].sort((a, b) => new Date(b.dateMesure).getTime() - new Date(a.dateMesure).getTime()).map((p) => {
+                                            const alerts = calculateAlerts(p, thresholds);
+                                            const hasAlert = (field: string) => alerts.some(a => a.field === field);
+                                            const isCritical = (field: string) => alerts.some(a => a.field === field && a.type === 'danger');
+
+                                            return (
+                                                <tr key={p.id} className={p.id === patientId ? 'bg-primary-50 dark:bg-primary-900/10' : ''}>
+                                                    <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
+                                                        {format(new Date(p.dateMesure), 'dd/MM/yyyy HH:mm', { locale: fr })}
+                                                    </td>
+                                                    <td className="py-3 text-sm text-gray-900 dark:text-white">{p.semaineGrossesse || '-'}</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('temperature')
+                                                        ? (isCritical('temperature') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.temperature.toFixed(1)}°C</td>
+                                                    <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)} kg</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('pressionArterielleSystolique')
+                                                        ? 'text-red-600 dark:text-red-400'
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.pressionArterielleSystolique}</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('pressionArterielleDiastolique')
+                                                        ? 'text-red-600 dark:text-red-400'
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.pressionArterielleDiastolique}</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('frequenceFoetale')
+                                                        ? (isCritical('frequenceFoetale') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.frequenceFoetale} bpm</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('glycemie')
+                                                        ? (isCritical('glycemie') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.glycemie?.toFixed(1) || '-'}</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('saturationOxygene')
+                                                        ? (isCritical('saturationOxygene') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.saturationOxygene ? `${p.saturationOxygene}%` : '-'}</td>
+                                                    <td className="py-3 text-sm text-gray-600 dark:text-gray-400">
+                                                        {p.dateDernieresRegles
+                                                            ? format(new Date(p.dateDernieresRegles), 'dd/MM/yy', { locale: fr })
+                                                            : '-'}
+                                                    </td>
+                                                    <td className="py-3 text-sm">
+                                                        {p.diagnostic ? (
+                                                            <button
+                                                                onClick={() => setSelectedDiagnostic(p.diagnostic!)}
+                                                                className="p-1 text-green-600 hover:bg-green-50 rounded dark:text-green-400 dark:hover:bg-green-900/20 transition-colors"
+                                                                title={`Par Dr. ${p.diagnostic.medecinNom || 'médecin'}`}
+                                                            >
+                                                                <FileText className="w-4 h-4" />
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-orange-500 text-xs">En attente</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                     </tbody>
                                 </table>
                             </div>

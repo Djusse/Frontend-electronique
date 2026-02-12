@@ -28,8 +28,12 @@ export default function AdminDashboard() {
     const [avgTime, setAvgTime] = useState<string>('~');
 
     useEffect(() => {
-        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
-            router.push('/login');
+        if (!isAuthenticated || user?.role !== 'ADMIN') {
+            if (user?.role === 'SUPER_ADMIN') {
+                router.push('/superadmin');
+            } else {
+                router.push('/login');
+            }
             return;
         }
         fetchDashboardData();
@@ -67,8 +71,8 @@ export default function AdminDashboard() {
         }
     };
 
-    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
-        return null; // or Access Denied UI
+    if (!isAuthenticated || user?.role !== 'ADMIN') {
+        return null;
     }
 
     if (loading) {
@@ -128,11 +132,6 @@ export default function AdminDashboard() {
                                         <span className="text-xs text-blue-500 font-medium whitespace-nowrap">
                                             {stats.dispositifsEnAttente} en attente
                                         </span>
-                                        {user?.role === 'SUPER_ADMIN' && (
-                                            <span className="text-xs text-orange-500 font-medium whitespace-nowrap">
-                                                {stats.dispositifsNonAttribue} non attribué
-                                            </span>
-                                        )}
                                     </div>
                                 </div>
                                 <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">sur {stats.totalDispositifs} total</p>
@@ -296,12 +295,7 @@ export default function AdminDashboard() {
                                 <span className="text-gray-700 dark:text-gray-300">Dispositifs actifs</span>
                                 <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsActifs} / {stats.totalDispositifs}</span>
                             </div>
-                            {user?.role === 'SUPER_ADMIN' && (
-                                <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-xl">
-                                    <span className="text-gray-700 dark:text-gray-300">Dispositifs non attribués</span>
-                                    <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsNonAttribue}</span>
-                                </div>
-                            )}
+
                             <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
                                 <span className="text-gray-700 dark:text-gray-300">Médecins actifs</span>
                                 <span className="font-bold text-gray-900 dark:text-white">{stats.medecinsActifs} / {stats.totalMedecins}</span>

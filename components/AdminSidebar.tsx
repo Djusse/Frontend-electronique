@@ -21,14 +21,12 @@ interface SidebarLink {
     href: string;
     label: string;
     icon: React.ElementType;
-    role?: 'SUPER_ADMIN' | 'ADMIN'; // Updated type
 }
 
 const adminLinks: SidebarLink[] = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/admin/administrateurs', label: 'Administrateurs', icon: Shield, role: 'SUPER_ADMIN' },
-    { href: '/admin/medecins', label: 'Médecins', icon: Users, role: 'ADMIN' },
-    { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope, role: 'ADMIN' },
+    { href: '/admin/medecins', label: 'Médecins', icon: Users },
+    { href: '/admin/infirmiers', label: 'Infirmiers', icon: Stethoscope },
     { href: '/admin/dispositifs', label: 'Dispositifs', icon: Activity },
     { href: '/admin/statistiques', label: 'Statistiques', icon: BarChart3 },
 ];
@@ -78,7 +76,7 @@ export function AdminSidebar() {
                                     {user?.prenom} {user?.nom}
                                 </p>
                                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                                    {user?.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Administrateur'}
+                                    Administrateur
                                 </p>
                             </div>
                         </div>
@@ -88,7 +86,6 @@ export function AdminSidebar() {
                 {/* Navigation */}
                 <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
                     {adminLinks
-                        .filter(link => !link.role || link.role === user?.role)
                         .map((link) => {
                             const isActive = pathname === link.href;
                             const Icon = link.icon;

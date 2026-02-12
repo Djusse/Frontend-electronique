@@ -42,7 +42,7 @@ export default function InfirmiersPage() {
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
-        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+        if (!isAuthenticated || user?.role !== 'ADMIN') {
             router.push('/login');
             return;
         }
@@ -63,7 +63,7 @@ export default function InfirmiersPage() {
         }
     };
 
-    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+    if (!isAuthenticated || user?.role !== 'ADMIN') {
         return null;
     }
 

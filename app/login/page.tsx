@@ -29,7 +29,10 @@ export default function LoginPage() {
             if (result.user.doitChangerMotDePasse) {
                 console.log('User must change password. Redirecting to /change-password');
                 router.push('/change-password');
-            } else if (result.user.role === 'ADMIN' || result.user.role === 'SUPER_ADMIN') {
+            } else if (result.user.role === 'SUPER_ADMIN') {
+                console.log('Redirecting to /superadmin');
+                router.push('/superadmin');
+            } else if (result.user.role === 'ADMIN') {
                 console.log('Redirecting to /admin');
                 router.push('/admin');
             } else {

@@ -302,7 +302,7 @@ export const dispositifsApi = {
         appKey: string;
         nomCentreDeSante: string;
         localisation: string;
-        contact: string;
+        contact?: string;
     }): Promise<Dispositif> => {
         const requestBody = {
             deveui: dispositif.devEUI,
@@ -310,7 +310,7 @@ export const dispositifsApi = {
             appkey: dispositif.appKey,
             nomCentreDeSante: dispositif.nomCentreDeSante,
             localisation: dispositif.localisation,
-            contact: dispositif.contact,
+            contact: dispositif.contact || 'non défini',
         };
         const data = await fetchApi<any>('/dispositifs', {
             method: 'POST',

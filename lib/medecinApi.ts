@@ -38,6 +38,8 @@ export interface ParametresApiResponse {
     pressionArterielleDiastolique: number;
     frequenceFoetale: number;
     glycemie: number;
+    saturationOxygene?: number;
+    dateDernieresRegles?: string;
     semaineGrossesse: number;
     dateMesure: string;
     verrouilleParMedecinId?: number;
@@ -97,6 +99,8 @@ function mapParametresFromApi(data: ParametresApiResponse): Parametres {
         pressionArterielleDiastolique: data.pressionArterielleDiastolique,
         frequenceFoetale: data.frequenceFoetale,
         glycemie: data.glycemie,
+        saturationOxygene: data.saturationOxygene,
+        dateDernieresRegles: data.dateDernieresRegles,
         dateMesure: data.dateMesure,
         semaineGrossesse: data.semaineGrossesse,
         verrouilleParMedecinId: data.verrouilleParMedecinId,
@@ -179,6 +183,8 @@ export const patientsApi = {
                 dateMesure: p.dateDerniereMesure,
                 semaineGrossesse: p.semaineGrossesse,
                 agePatient: p.age,
+                saturationOxygene: p.saturationOxygene,
+                dateDernieresRegles: p.dateDernieresRegles,
                 dispositifId: p.dispositifId
             }
         }));
@@ -235,6 +241,8 @@ export const patientsApi = {
                 dateMesure: p.dateDerniereMesure,
                 semaineGrossesse: p.semaineGrossesse,
                 agePatient: p.age,
+                saturationOxygene: p.saturationOxygene,
+                dateDernieresRegles: p.dateDernieresRegles,
                 dispositifId: p.dispositifId
             }
         }));

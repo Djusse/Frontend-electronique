@@ -43,7 +43,7 @@ export default function MedecinsPage() {
 
     // Fetch medecins on component mount
     useEffect(() => {
-        if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+        if (!isAuthenticated || user?.role !== 'ADMIN') {
             router.push('/login');
             return;
         }
@@ -65,7 +65,7 @@ export default function MedecinsPage() {
         }
     };
 
-    if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
+    if (!isAuthenticated || user?.role !== 'ADMIN') {
         return null;
     }
 
