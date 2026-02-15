@@ -17,7 +17,8 @@ import {
     Info,
     Loader2,
     Droplet,
-    Wind
+    Wind,
+    X
 } from 'lucide-react';
 
 export default function SeuilsPage() {
@@ -27,6 +28,7 @@ export default function SeuilsPage() {
     const [thresholds, setThresholds] = useState<Thresholds | null>(null);
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
+    const [showResetModal, setShowResetModal] = useState(false);
 
     useEffect(() => {
         if (!isAuthenticated || user?.role !== 'SUPER_ADMIN') {
@@ -62,19 +64,21 @@ export default function SeuilsPage() {
         }
     };
 
-    const handleReset = async () => {
-        const confirmed = window.confirm('Êtes-vous sûr de vouloir réinitialiser les seuils aux valeurs par défaut ?');
-        if (confirmed) {
-            try {
-                setIsSaving(true);
-                const defaults = await seuilsApi.resetSeuils();
-                setThresholds(defaults);
-                showToast('Valeurs réinitialisées avec succès', 'success');
-            } catch (err) {
-                showToast('Erreur lors de la réinitialisation', 'error');
-            } finally {
-                setIsSaving(false);
-            }
+    const handleReset = () => {
+        setShowResetModal(true);
+    };
+
+    const confirmReset = async () => {
+        try {
+            setShowResetModal(false);
+            setIsSaving(true);
+            const defaults = await seuilsApi.resetSeuils();
+            setThresholds(defaults);
+            showToast('Valeurs réinitialisées avec succès', 'success');
+        } catch (err) {
+            showToast('Erreur lors de la réinitialisation', 'error');
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -300,6 +304,39 @@ export default function SeuilsPage() {
                     </p>
                 </div>
             </main>
+
+            {/* Modal Confirmation Réinitialisation */}
+            {showResetModal && (
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-6 text-center border-b border-gray-100 dark:border-gray-700">
+                            <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4 scale-110">
+                                <RefreshCcw className="w-8 h-8 text-red-600 dark:text-red-400" />
+                            </div>
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Réinitialiser les seuils ?</h3>
+                            <p className="text-gray-500 dark:text-gray-400 text-sm">
+                                Êtes-vous sûr de vouloir réinitialiser tous les seuils aux valeurs d'usine ?
+                                <span className="block mt-2 font-semibold text-red-600 dark:text-red-400">Cette action écrasera vos réglages actuels.</span>
+                            </p>
+                        </div>
+                        <div className="p-4 bg-gray-50 dark:bg-gray-900/50 flex flex-col space-y-2">
+                            <button
+                                onClick={confirmReset}
+                                className="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2"
+                            >
+                                <RefreshCcw className="w-4 h-4" />
+                                Confirmer la réinitialisation
+                            </button>
+                            <button
+                                onClick={() => setShowResetModal(false)}
+                                className="w-full py-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-xl font-medium hover:bg-gray-100 dark:hover:bg-gray-700 transition-all"
+                            >
+                                Annuler
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

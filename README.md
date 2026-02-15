@@ -1,58 +1,60 @@
-# MaterniCare - Frontend IoT
+# 🚀 Frontend MaterniCare - Guide de Compilation et d'Installation
 
-Application Next.js pour la surveillance maternelle via dispositifs IoT LoRaWAN.
+Ce projet est l'interface utilisateur de l'application MaterniCare, une solution de surveillance maternelle. Il est construit avec **Next.js 14 (App Router)** et **Tailwind CSS**.
 
-## 🚀 Fonctionnalités
+---
 
-- **Page de présentation** : Présentation complète du dispositif IoT et de la technologie LoRaWAN
-- **Gestion des dispositifs** : Liste et recherche des dispositifs déployés
-- **Espace médecin** : Interface de diagnostic pour les professionnels de santé
-- **Mode sombre/clair** : Basculement automatique entre thèmes avec persistance
-- **Design premium** : Interface moderne avec animations et glassmorphism
+## 🛠️ Guide d'Installation Rapide
 
-## 🛠️ Technologies
+### 1. Prérequis
 
-- **Next.js 14** avec App Router
-- **TypeScript** pour la sécurité des types
-- **Tailwind CSS** pour le styling
-- **Axios** pour les appels API
-- **Lucide React** pour les icônes
-- **date-fns** pour la gestion des dates
+- **Node.js 18.x** ou supérieur
+- **npm** (ou yarn / pnpm)
 
-## 📦 Installation
+### 2. Installation
 
-```bash
-npm install
-```
+1. Clonez le projet et accédez au dossier :
 
-## 🔧 Configuration
+   ```bash
+   cd frontend_electronique
+   ```
 
-Créez un fichier `.env.local` à la racine du projet :
+2. Installez les dépendances :
+
+   ```bash
+   npm install
+   ```
+
+### 3. Configuration
+
+Créez un fichier `.env.local` à la racine pour pointer vers l'API Backend :
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:8080
 ```
 
-## 🚀 Démarrage
+### 4. Lancement du Projet
 
-### Mode développement
+Démarrer en mode développement (avec rafraîchissement à chaud) :
 
 ```bash
 npm run dev
 ```
 
-L'application sera accessible sur [http://localhost:3000](http://localhost:3000)
+L'application sera accessible sur [http://localhost:3000](http://localhost:3000).
 
-### Build production
+### 5. Build pour la Production
 
 ```bash
 npm run build
 npm start
 ```
 
+---
+
 ## 📁 Structure du projet
 
-```
+```text
 frontend_electronique/
 ├── app/                      # Pages Next.js (App Router)
 │   ├── page.tsx             # Page d'accueil
@@ -72,6 +74,7 @@ frontend_electronique/
 ## 🎨 Thèmes
 
 L'application supporte deux thèmes :
+
 - **Clair** : Design épuré avec fond blanc
 - **Sombre** : Design moderne avec fond sombre
 
@@ -91,18 +94,21 @@ L'application se connecte au backend Spring Boot sur `http://localhost:8080` par
 ## 📱 Pages
 
 ### Page d'accueil (/)
+
 - Présentation du dispositif MaterniCare
 - Explication de la technologie LoRaWAN
 - Processus en 4 étapes
 - Avantages clés
 
 ### Page Dispositifs (/devices)
+
 - Liste de tous les dispositifs
 - Recherche par nom, code ou localisation
 - Affichage des détails (centre de santé, localisation, contact, date d'installation)
 - Indicateurs de statut
 
 ### Page Diagnostics (/diagnostics)
+
 - Liste des paramètres en attente de diagnostic
 - Affichage des signes vitaux avec alertes
 - Formulaire de consultation médicale
@@ -119,6 +125,7 @@ L'application se connecte au backend Spring Boot sur `http://localhost:8080` par
 ## 🌐 Responsive Design
 
 L'application est entièrement responsive et s'adapte aux écrans :
+
 - Mobile (< 768px)
 - Tablette (768px - 1024px)
 - Desktop (> 1024px)

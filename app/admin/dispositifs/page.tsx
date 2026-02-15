@@ -154,6 +154,8 @@ export default function DispositifsPage() {
         };
 
         const activeDevices = devices.filter(d => d.statut === 'actif');
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
         for (const device of activeDevices) {
             try {
@@ -163,12 +165,29 @@ export default function DispositifsPage() {
                         new Date(b.dateMesure).getTime() - new Date(a.dateMesure).getTime()
                     )[0];
 
+                    const lastDate = new Date(latest.dateMesure);
+
+                    // Check for inactivity (7 days)
+                    if (lastDate < sevenDaysAgo) {
+                        await dispositifsApi.updateStatut(device.id, 'inactif');
+                        setDispositifs(prev => prev.map(d =>
+                            d.id === device.id ? { ...d, statut: 'inactif' } : d
+                        ));
+                        continue; // No need to check for aberrance if it's already inactif
+                    }
+
+                    // Check for aberrance
                     if (isAberrant(latest)) {
                         await dispositifsApi.updateStatut(device.id, 'maintenance');
                         setDispositifs(prev => prev.map(d =>
                             d.id === device.id ? { ...d, statut: 'maintenance' } : d
                         ));
                     }
+                } else {
+                    // No data at all - Check if created more than 7 days ago
+                    // Since createdAt is not in Dispositif interface usually, or we use updateAt
+                    // Just a simple check here, if no data ever, it might be inactif
+                    // but we only do it for 'actif' devices.
                 }
             } catch (err) {
                 console.error("Health check failed for device:", device.id, err);
@@ -190,15 +209,28 @@ export default function DispositifsPage() {
         return null;
     }
 
-    const filteredDispositifs = dispositifs.filter(d => {
-        // L'admin ne voit pas les dispositifs non attribués
-        if (d.statut === 'non_attribue') return false;
+    const statusPriority: Record<string, number> = {
+        'maintenance': 1,
+        'actif': 2,
+        'inactif': 3,
+        'en_attente': 4
+    };
 
-        const matchesSearch = `${d.devEUI} ${d.nomCentreDeSante} ${d.localisation} ${d.administrateurNom || ''}`.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || d.statut === statusFilter;
-        const matchesAdmin = adminFilter === 'all' || d.administrateurId?.toString() === adminFilter;
-        return matchesSearch && matchesStatus && matchesAdmin;
-    });
+    const filteredDispositifs = dispositifs
+        .filter(d => {
+            // L'admin ne voit pas les dispositifs non attribués
+            if (d.statut === 'non_attribue') return false;
+
+            const matchesSearch = `${d.devEUI} ${d.nomCentreDeSante} ${d.localisation} ${d.administrateurNom || ''}`.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesStatus = statusFilter === 'all' || d.statut === statusFilter;
+            const matchesAdmin = adminFilter === 'all' || d.administrateurId?.toString() === adminFilter;
+            return matchesSearch && matchesStatus && matchesAdmin;
+        })
+        .sort((a, b) => {
+            const priorityA = statusPriority[a.statut] || 99;
+            const priorityB = statusPriority[b.statut] || 99;
+            return priorityA - priorityB;
+        });
 
     const getStatusIcon = (statut: string) => {
         switch (statut) {

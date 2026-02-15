@@ -192,12 +192,26 @@ export default function DispositifsPage() {
         return null;
     }
 
-    const filteredDispositifs = dispositifs.filter(d => {
-        const matchesSearch = `${d.devEUI} ${d.nomCentreDeSante} ${d.localisation} ${d.administrateurNom || ''}`.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || d.statut === statusFilter;
-        const matchesAdmin = adminFilter === 'all' || d.administrateurId?.toString() === adminFilter;
-        return matchesSearch && matchesStatus && matchesAdmin;
-    });
+    const statusPriority: Record<string, number> = {
+        'maintenance': 1,
+        'actif': 2,
+        'inactif': 3,
+        'en_attente': 4,
+        'non_attribue': 5
+    };
+
+    const filteredDispositifs = dispositifs
+        .filter(d => {
+            const matchesSearch = `${d.devEUI} ${d.nomCentreDeSante} ${d.localisation} ${d.administrateurNom || ''}`.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesStatus = statusFilter === 'all' || d.statut === statusFilter;
+            const matchesAdmin = adminFilter === 'all' || d.administrateurId?.toString() === adminFilter;
+            return matchesSearch && matchesStatus && matchesAdmin;
+        })
+        .sort((a, b) => {
+            const priorityA = statusPriority[a.statut] || 99;
+            const priorityB = statusPriority[b.statut] || 99;
+            return priorityA - priorityB;
+        });
 
     const getStatusIcon = (statut: string) => {
         switch (statut) {

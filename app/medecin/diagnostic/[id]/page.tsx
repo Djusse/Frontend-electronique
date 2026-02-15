@@ -197,13 +197,13 @@ export default function DiagnosticDetailPage() {
                                 </div>
                             </div>
 
-                            {/* Poids */}
+                            {/* Poids & Taille */}
                             <div className="p-3 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
                                 <div className="flex items-center gap-2 mb-1 text-sm text-gray-500 dark:text-gray-400">
-                                    <Activity className="w-4 h-4" /> Poids
+                                    <Activity className="w-4 h-4" /> Poids & Taille
                                 </div>
                                 <div className="text-lg font-semibold text-gray-900 dark:text-white">
-                                    {parametres.poidsPatient} kg
+                                    {parametres.poidsPatient} kg / {parametres.taillePatient || '-'} cm
                                 </div>
                             </div>
 

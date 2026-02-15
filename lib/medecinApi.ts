@@ -33,6 +33,7 @@ export interface ParametresApiResponse {
     patientId: number;
     agePatient: number;
     poidsPatient: number;
+    taillePatient: number;
     temperature: number;
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
@@ -43,6 +44,7 @@ export interface ParametresApiResponse {
     semaineGrossesse: number;
     dateMesure: string;
     verrouilleParMedecinId?: number;
+    verrouilleParMedecinNom?: string;
     verrouilleAt?: string;
     statut?: 'en_attente' | 'diagnostique' | 'archive';
     dispositifId?: number;
@@ -55,6 +57,10 @@ export interface ParametresApiResponse {
     };
     // Optionnel: nombre de diagnostics
     nombreDiagnostics?: number;
+    nomCentreDeSante?: string;
+    deveui?: string;
+    localisation?: string;
+    contact?: string;
     diagnostic?: {
         id: number;
         contenu: string;
@@ -94,6 +100,7 @@ function mapParametresFromApi(data: ParametresApiResponse): Parametres {
         id: data.id,
         patientId: data.patientId,
         poidsPatient: data.poidsPatient,
+        taillePatient: data.taillePatient,
         temperature: data.temperature,
         pressionArterielleSystolique: data.pressionArterielleSystolique,
         pressionArterielleDiastolique: data.pressionArterielleDiastolique,
@@ -104,7 +111,15 @@ function mapParametresFromApi(data: ParametresApiResponse): Parametres {
         dateMesure: data.dateMesure,
         semaineGrossesse: data.semaineGrossesse,
         verrouilleParMedecinId: data.verrouilleParMedecinId,
+        verrouilleParMedecinNom: data.verrouilleParMedecinNom,
         verrouilleAt: data.verrouilleAt,
+        statut: data.statut,
+        identifiantPatient: data.identifiantPatient,
+        agePatient: data.agePatient,
+        nomCentreDeSante: data.nomCentreDeSante,
+        deveui: data.deveui,
+        localisation: data.localisation,
+        contact: data.contact,
         diagnostic: data.diagnostic ? {
             id: data.diagnostic.id,
             contenu: data.diagnostic.contenu,
@@ -139,6 +154,7 @@ export interface PatientApiData {
 }
 
 export interface PatientWithParams extends Patient {
+    taillePatient?: number;
     latestParams?: Parametres;
 }
 
@@ -170,11 +186,13 @@ export const patientsApi = {
                 nombrePatients: 0
             },
             statut: p.statut as any || 'en_attente',
+            taillePatient: p.taillePatient,
             latestParams: {
                 id: p.id, // Using patient ID/Param ID from backend. PatientResponseDTO sends param ID
                 patientId: p.id, // Warning: This might be param ID
                 identifiantPatient: p.identifiantPatient,
                 poidsPatient: p.poidsPatient,
+                taillePatient: p.taillePatient,
                 temperature: p.temperature,
                 pressionArterielleSystolique: p.pressionArterielleSystolique,
                 pressionArterielleDiastolique: p.pressionArterielleDiastolique,
@@ -185,7 +203,10 @@ export const patientsApi = {
                 agePatient: p.age,
                 saturationOxygene: p.saturationOxygene,
                 dateDernieresRegles: p.dateDernieresRegles,
-                dispositifId: p.dispositifId
+                dispositifId: p.dispositifId,
+                verrouilleParMedecinId: p.verrouilleParMedecinId,
+                verrouilleParMedecinNom: p.verrouilleParMedecinNom,
+                verrouilleAt: p.verrouilleAt
             }
         }));
     },
@@ -227,12 +248,14 @@ export const patientsApi = {
                 nombrePatients: 0
             },
             statut: p.statut as any || 'en_attente',
+            taillePatient: p.taillePatient,
             // Note: PatientResponseDTO id is actually the Parametres ID because of how it's built in controller
             latestParams: {
                 id: p.id,
                 patientId: p.id,
                 identifiantPatient: p.identifiantPatient,
                 poidsPatient: p.poidsPatient,
+                taillePatient: p.taillePatient,
                 temperature: p.temperature,
                 pressionArterielleSystolique: p.pressionArterielleSystolique,
                 pressionArterielleDiastolique: p.pressionArterielleDiastolique,
@@ -243,15 +266,46 @@ export const patientsApi = {
                 agePatient: p.age,
                 saturationOxygene: p.saturationOxygene,
                 dateDernieresRegles: p.dateDernieresRegles,
-                dispositifId: p.dispositifId
+                dispositifId: p.dispositifId,
+                verrouilleParMedecinId: p.verrouilleParMedecinId,
+                verrouilleParMedecinNom: p.verrouilleParMedecinNom,
+                verrouilleAt: p.verrouilleAt
             }
         }));
     },
 
     // Get a specific patient by ID (returns with params)
     getById: async (id: number): Promise<PatientWithParams | null> => {
-        const allPatients = await patientsApi.getAllWithParams();
-        return allPatients.find(p => p.id === id) || null;
+        try {
+            const p = await parametresApi.getById(id);
+            if (!p) return null;
+
+            // Map Parametres to PatientWithParams
+            // Note: Parametres object (p) already contains the necessary fields flat
+            return {
+                id: p.id,
+                identifiantPatient: p.identifiantPatient || '',
+                age: (p as any).agePatient || (p as any).age || 0,
+                semaineGrossesse: p.semaineGrossesse || 0,
+                telephone: (p as any).contact || '',
+                dispositifId: p.dispositifId || 0,
+                dispositif: {
+                    id: p.dispositifId || 0,
+                    devEUI: (p as any).deveui || '',
+                    nomCentreDeSante: (p as any).nomCentreDeSante || '',
+                    localisation: (p as any).localisation || '',
+                    contact: (p as any).contact || '',
+                    statut: 'actif',
+                    dateInstallation: '',
+                    nombrePatients: 0
+                },
+                statut: p.statut as any || 'en_attente',
+                latestParams: p
+            };
+        } catch (e) {
+            console.error("Error in getById:", e);
+            return null;
+        }
     },
 
     // Get patient's measurement history by identifiantPatient
@@ -334,6 +388,7 @@ export const diagnosticApi = {
 export interface AIPredictionRequest {
     agePatient: number;
     poidsPatient: number;
+    taillePatient: number;
     temperature: number;
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
@@ -387,6 +442,7 @@ export const aiApi = {
 export interface FeedbackIARequest {
     agePatient: number;
     poidsPatient: number;
+    taillePatient: number;
     temperature: number;
     pressionSystolique: number;
     pressionDiastolique: number;

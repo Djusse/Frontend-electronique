@@ -370,7 +370,10 @@ export const dispositifsApi = {
                     data.statut?.toLowerCase() === 'en_attente_activation' ? 'en_attente' : 'inactif',
             dateInstallation: data.createdAt?.split('T')[0] || '',
             nombrePatients: 0,
-            derniereMesure: data.updatedAt
+            derniereMesure: data.updatedAt,
+            infirmierNom: data.infirmierLocal ? `${data.infirmierLocal.prenom} ${data.infirmierLocal.nom}` : undefined,
+            administrateurId: data.administrateurId,
+            administrateurNom: data.administrateurNom
         };
     },
 
@@ -392,7 +395,10 @@ export const dispositifsApi = {
                 data.statut?.toLowerCase() === 'maintenance' ? 'maintenance' : 'inactif',
             dateInstallation: data.createdAt?.split('T')[0] || '',
             nombrePatients: 0,
-            derniereMesure: data.updatedAt
+            derniereMesure: data.updatedAt,
+            infirmierNom: data.infirmierLocal ? `${data.infirmierLocal.prenom} ${data.infirmierLocal.nom}` : undefined,
+            administrateurId: data.administrateurId,
+            administrateurNom: data.administrateurNom
         };
     },
 
@@ -413,7 +419,10 @@ export const dispositifsApi = {
             statut: 'actif',
             dateInstallation: data.createdAt?.split('T')[0] || '',
             nombrePatients: 0,
-            derniereMesure: data.updatedAt
+            derniereMesure: data.updatedAt,
+            infirmierNom: data.infirmierLocal ? `${data.infirmierLocal.prenom} ${data.infirmierLocal.nom}` : undefined,
+            administrateurId: data.administrateurId,
+            administrateurNom: data.administrateurNom
         };
     },
 
@@ -432,7 +441,9 @@ export const dispositifsApi = {
             statut: 'en_attente',
             dateInstallation: data.createdAt?.split('T')[0] || '',
             nombrePatients: 0,
-            derniereMesure: data.updatedAt
+            derniereMesure: data.updatedAt,
+            administrateurId: data.administrateurId,
+            administrateurNom: data.administrateurNom
         };
     },
 
@@ -517,10 +528,10 @@ export interface SmsMessage {
 }
 
 export const smsApi = {
-    send: async (infirmierId: number, message: string, sentBy: string = 'Admin'): Promise<SmsMessage> => {
+    send: async (infirmierId: number, message: string, administrateurId: number): Promise<SmsMessage> => {
         const data = await fetchApi<any>('/sms-messages', {
             method: 'POST',
-            body: JSON.stringify({ infirmierId, message, sentBy }),
+            body: JSON.stringify({ infirmierId, message, administrateurId }),
         });
         return {
             id: data.id,

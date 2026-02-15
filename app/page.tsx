@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye, ArrowRight, AlertCircle, WifiOff, MapPin } from 'lucide-react';
+import { Activity, Radio, Smartphone, Heart, Users, Shield, ChevronRight, Brain, Sparkles, BarChart3, Eye, ArrowRight, AlertCircle, WifiOff, MapPin, TrendingUp } from 'lucide-react';
 import { Navigation } from '@/components/Navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { StarfieldBackground } from '@/components/StarfieldBackground';
@@ -10,6 +10,7 @@ import { AnimatedCounter } from '@/components/AnimatedCounter';
 import { ScrollAnimation } from '@/components/ScrollAnimation';
 import { DataFlowBackground } from '@/components/DataFlowBackground';
 import { CrystalBadge } from '@/components/CrystalBadge';
+import { statistiquesApi } from '@/lib/adminApi';
 
 const animatedBenefits = [
     "Sans internet",
@@ -25,6 +26,28 @@ export default function HomePage() {
     const { user, isAuthenticated } = useAuth();
     const [currentBenefitIndex, setCurrentBenefitIndex] = useState(0);
     const [isAnimating, setIsAnimating] = useState(false);
+    const [stats, setStats] = useState<{ diagnostics: number; parameters: number }>({ diagnostics: 5, parameters: 5 });
+
+    useEffect(() => {
+        const fetchStats = async () => {
+            try {
+                const data = await statistiquesApi.getAll();
+
+                // Logic: Round down to nearest 5 and add "+"
+                // If count is 6 -> 5+
+                // If count is 13 -> 10+
+                const round5 = (n: number) => n >= 5 ? Math.floor(n / 5) * 5 : n;
+
+                setStats({
+                    diagnostics: round5(data.totalDiagnostics),
+                    parameters: round5(data.totalParametres)
+                });
+            } catch (err) {
+                console.error("Erreur chargement stats:", err);
+            }
+        };
+        fetchStats();
+    }, []);
 
     useEffect(() => {
         const interval = setInterval(() => {
@@ -147,13 +170,13 @@ export default function HomePage() {
                                 </div>
                                 <div>
                                     <div className="text-3xl font-black tracking-tight text-purple-600 dark:text-purple-400 font-display">
-                                        <AnimatedCounter end={6} duration={1200} />
+                                        <AnimatedCounter end={stats.diagnostics} suffix={stats.diagnostics >= 5 ? "+" : ""} duration={1200} />
                                     </div>
                                     <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Diagnostics</div>
                                 </div>
                                 <div>
                                     <div className="text-3xl font-black tracking-tight text-pink-600 dark:text-pink-400 font-display">
-                                        <AnimatedCounter end={7} duration={800} />
+                                        <AnimatedCounter end={8} duration={800} />
                                     </div>
                                     <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Paramètres</div>
                                 </div>
@@ -485,7 +508,7 @@ export default function HomePage() {
                             <div className="space-y-6">
                                 <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg border border-gray-100 dark:border-gray-700">
                                     <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Données Collectées pour le Diagnostic IA</h4>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">7 paramètres analysés par notre modèle CNN</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">8 paramètres analysés par notre modèle CNN</p>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="flex items-center gap-2 p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                                             <Users className="w-4 h-4 text-purple-500" />
@@ -529,11 +552,18 @@ export default function HomePage() {
                                                 <p className="text-xs text-gray-500 dark:text-gray-400">110-160 bpm</p>
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg col-span-2">
+                                        <div className="flex items-center gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
                                             <Activity className="w-4 h-4 text-yellow-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Glycémie</span>
                                                 <p className="text-xs text-gray-500 dark:text-gray-400">4.0-7.0 mmol/L</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 p-2 bg-cyan-50 dark:bg-cyan-900/20 rounded-lg">
+                                            <TrendingUp className="w-4 h-4 text-cyan-500" />
+                                            <div>
+                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Taille</span>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">140-200 cm</p>
                                             </div>
                                         </div>
                                     </div>
@@ -838,7 +868,7 @@ export default function HomePage() {
                     </div>
                     <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
                         <p className="text-gray-400 text-sm">
-                            © 2025 MaterniCare - École Polytechnique de Yaoundé. Tous droits réservés.
+                            © 2026 MaterniCare - École Polytechnique de Yaoundé. Tous droits réservés.
                         </p>
                         <div className="flex space-x-4 mt-4 md:mt-0">
                             <a href="#" className="text-gray-400 hover:text-white transition-colors">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
@@ -10,7 +10,7 @@ import { Patient, Parametres, Diagnostic } from '@/lib/mockData';
 import { patientsApi, PatientWithParams, diagnosticApi, aiApi, AIPredictionResponse, feedbackIAApi, parametresLockApi } from '@/lib/medecinApi';
 import {
     Heart, Activity, Thermometer, TrendingUp, User, Brain, BarChart3,
-    Clock, Send, ChevronLeft, AlertTriangle, CheckCircle, Shield,
+    Clock, Send, ChevronLeft, ChevronRight, Lock, AlertTriangle, CheckCircle, Shield,
     Phone, MapPin, History, X, Sparkles, Users, Zap, Loader2, FileText, Droplet, Wind, CalendarDays
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -101,14 +101,16 @@ export default function PatientDetailPage() {
         }
     };
 
+    const lockIdRef = useRef<number | null>(null);
+
     // Unlock on unmount
     useEffect(() => {
         return () => {
-            if (patient?.latestParams?.id) {
-                parametresLockApi.unlock(patient.latestParams.id).catch(console.error);
+            if (lockIdRef.current) {
+                parametresLockApi.unlock(lockIdRef.current).catch(console.error);
             }
         };
-    }, [patient]);
+    }, []);
 
     const fetchPatientData = async () => {
         try {
@@ -142,14 +144,20 @@ export default function PatientDetailPage() {
             if (foundPatient.latestParams?.id && user?.id) {
                 try {
                     await parametresLockApi.lock(foundPatient.latestParams.id, user.id);
+                    lockIdRef.current = foundPatient.latestParams.id;
                 } catch (err: any) {
                     // Check if locked by another doctor
-                    const isLocked = await parametresLockApi.checkLockStatus(foundPatient.latestParams.id, user.id);
-                    if (isLocked) {
-                        setError("Ce dossier est actuellement verrouillé par un autre médecin.");
-                        setLoading(false);
-                        return;
+                    if (foundPatient.latestParams?.id && user?.id) {
+                        const status = foundPatient.latestParams.verrouilleParMedecinId != null && foundPatient.latestParams.verrouilleParMedecinId !== user.id;
+                        if (status) {
+                            const drName = foundPatient.latestParams.verrouilleParMedecinNom || "un autre médecin";
+                            setError(`LOCK:${drName}`);
+                            setLoading(false);
+                            return;
+                        }
                     }
+                    // Fallback to generic message if status check above didn't catch it
+                    setError("Ce dossier est temporairement inaccessible.");
                 }
             }
 
@@ -193,16 +201,61 @@ export default function PatientDetailPage() {
     }
 
     if (error || !patient) {
+        const isLockError = error?.startsWith('LOCK:');
+        const lockingDoctor = isLockError ? error?.split(':')[1] : '';
+
         return (
             <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
                 <Navigation />
-                <div className="max-w-6xl mx-auto px-4 py-8">
-                    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-6 text-center">
-                        <p className="text-red-700 dark:text-red-400 mb-4">{error || 'Patient non trouvé'}</p>
-                        <Link href="/medecin" className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
-                            Retour à la liste
-                        </Link>
-                    </div>
+                <div className="max-w-xl mx-auto px-4 py-20">
+                    {isLockError ? (
+                        <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-2xl border border-amber-100 dark:border-amber-900/30 text-center relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-1.5 bg-amber-500"></div>
+                            <div className="w-20 h-20 bg-amber-100 dark:bg-amber-900/30 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                                <Lock className="w-10 h-10 text-amber-600 dark:text-amber-400" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
+                                Dossier en cours de consultation
+                            </h2>
+                            <p className="text-gray-600 dark:text-gray-400 mb-8 leading-relaxed">
+                                Ce dossier patient est actuellement ouvert par <span className="font-bold text-amber-600 dark:text-amber-400">{lockingDoctor}</span>.<br />
+                                Pour éviter tout conflit de diagnostic, l'accès est temporairement restreint.
+                            </p>
+                            <div className="flex flex-col space-y-3">
+                                <Link
+                                    href="/medecin"
+                                    className="w-full py-4 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-900 dark:text-white rounded-2xl font-bold transition-all flex items-center justify-center"
+                                >
+                                    <ChevronLeft className="w-5 h-5 mr-2" />
+                                    Retour au tableau de bord
+                                </Link>
+                                <button
+                                    onClick={() => fetchPatientData()}
+                                    className="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl font-bold transition-all flex items-center justify-center shadow-lg shadow-primary-600/20"
+                                >
+                                    <Zap className="w-5 h-5 mr-2" />
+                                    Réessayer maintenant
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-red-100 dark:border-red-900/30 text-center">
+                            <div className="w-20 h-20 bg-red-100 dark:bg-red-900/30 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                                <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
+                            </div>
+                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
+                                Une erreur est survenue
+                            </h2>
+                            <p className="text-red-600 dark:text-red-400 mb-8">{error || 'Patient non trouvé'}</p>
+                            <Link
+                                href="/medecin"
+                                className="inline-flex items-center px-8 py-4 bg-primary-600 text-white rounded-2xl font-bold hover:bg-primary-700 transition-all shadow-lg shadow-primary-600/20"
+                            >
+                                <ChevronLeft className="w-5 h-5 mr-2" />
+                                Retour à la liste
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -224,12 +277,13 @@ export default function PatientDetailPage() {
         }
 
         // Validate required fields
-        if (!patient.age || !latestParams.poidsPatient || !latestParams.temperature ||
+        if (!patient.age || !latestParams.poidsPatient || !latestParams.taillePatient || !latestParams.temperature ||
             !latestParams.pressionArterielleSystolique || !latestParams.pressionArterielleDiastolique ||
             !latestParams.frequenceFoetale) {
             console.error('Missing required fields:', {
                 age: patient.age,
                 poidsPatient: latestParams.poidsPatient,
+                taillePatient: latestParams.taillePatient,
                 temperature: latestParams.temperature,
                 pressionArterielleSystolique: latestParams.pressionArterielleSystolique,
                 pressionArterielleDiastolique: latestParams.pressionArterielleDiastolique,
@@ -254,6 +308,7 @@ export default function PatientDetailPage() {
             const response = await aiApi.predict({
                 agePatient: Number(patient.age),
                 poidsPatient: Number(latestParams.poidsPatient),
+                taillePatient: Number(latestParams.taillePatient),
                 temperature: Number(latestParams.temperature),
                 pressionArterielleSystolique: Number(latestParams.pressionArterielleSystolique),
                 pressionArterielleDiastolique: Number(latestParams.pressionArterielleDiastolique),
@@ -280,6 +335,7 @@ export default function PatientDetailPage() {
                 shapValues = [
                     { feature: 'Âge maternel', value: patient.age, impact: 0 },
                     { feature: 'Poids', value: latestParams.poidsPatient, impact: 0 },
+                    { feature: 'Taille', value: latestParams.taillePatient, impact: 0 },
                     { feature: 'Température', value: latestParams.temperature, impact: 0 },
                     { feature: 'PA Systolique', value: latestParams.pressionArterielleSystolique, impact: 0 },
                     { feature: 'PA Diastolique', value: latestParams.pressionArterielleDiastolique, impact: 0 },
@@ -509,15 +565,20 @@ export default function PatientDetailPage() {
                                         </p>
                                     </div>
 
-                                    {/* Poids */}
+                                    {/* Poids & Taille */}
                                     <div className="p-4 bg-green-50 dark:bg-green-900/20 rounded-xl">
                                         <div className="flex items-center space-x-2 mb-2">
                                             <Activity className="w-5 h-5 text-green-600 dark:text-green-400" />
-                                            <span className="text-sm text-gray-600 dark:text-gray-400">Poids</span>
+                                            <span className="text-sm text-gray-600 dark:text-gray-400">Poids & Taille</span>
                                         </div>
-                                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
-                                            {latestParams.poidsPatient.toFixed(1)} <span className="text-sm font-normal">kg</span>
-                                        </p>
+                                        <div className="flex flex-col">
+                                            <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                                                {latestParams.poidsPatient.toFixed(1)} <span className="text-sm font-normal text-gray-500">kg</span>
+                                            </p>
+                                            <p className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                                                {latestParams.taillePatient.toFixed(0)} <span className="text-xs font-normal text-gray-500">cm</span>
+                                            </p>
+                                        </div>
                                     </div>
 
                                     {/* Température */}
@@ -859,6 +920,7 @@ export default function PatientDetailPage() {
                                                                 await feedbackIAApi.create({
                                                                     agePatient: patient.age,
                                                                     poidsPatient: latestParams?.poidsPatient || 0,
+                                                                    taillePatient: latestParams?.taillePatient || 0,
                                                                     temperature: latestParams?.temperature || 0,
                                                                     pressionSystolique: latestParams?.pressionArterielleSystolique || 0,
                                                                     pressionDiastolique: latestParams?.pressionArterielleDiastolique || 0,
@@ -967,7 +1029,8 @@ export default function PatientDetailPage() {
                                             <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
                                                 <th className="pb-3 font-semibold">Date</th>
                                                 <th className="pb-3 font-semibold">T°C</th>
-                                                <th className="pb-3 font-semibold">Poids</th>
+                                                <th className="pb-3 font-semibold">Poids (kg)</th>
+                                                <th className="pb-3 font-semibold">Taille (cm)</th>
                                                 <th className="pb-3 font-semibold">TA</th>
                                                 <th className="pb-3 font-semibold">FCF</th>
                                                 <th className="pb-3 font-semibold">Glycémie</th>
@@ -993,6 +1056,7 @@ export default function PatientDetailPage() {
                                                             : 'text-gray-900 dark:text-white'
                                                             }`}>{p.temperature.toFixed(1)}</td>
                                                         <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)}</td>
+                                                        <td className="py-3 text-sm text-gray-900 dark:text-white">{p.taillePatient.toFixed(0)}</td>
                                                         <td className={`py-3 text-sm font-medium ${hasAlert('pressionArterielleSystolique') || hasAlert('pressionArterielleDiastolique')
                                                             ? 'text-red-600 dark:text-red-400'
                                                             : 'text-gray-900 dark:text-white'
@@ -1024,8 +1088,10 @@ export default function PatientDetailPage() {
                                                                     <FileText className="w-4 h-4 mr-1" />
                                                                     <span className="hidden md:inline">Voir</span>
                                                                 </button>
+                                                            ) : p.statut === 'archive' ? (
+                                                                <span className="text-gray-400 text-xs italic">Archivé (obsolète)</span>
                                                             ) : (
-                                                                <span className="text-orange-500 text-xs">En attente</span>
+                                                                <span className="text-orange-500 text-xs font-medium">En attente</span>
                                                             )}
                                                         </td>
                                                     </tr>
@@ -1068,6 +1134,7 @@ export default function PatientDetailPage() {
                                             <th className="pb-3 font-semibold">SA</th>
                                             <th className="pb-3 font-semibold">Temp.</th>
                                             <th className="pb-3 font-semibold">Poids</th>
+                                            <th className="pb-3 font-semibold">Taille</th>
                                             <th className="pb-3 font-semibold">Sys.</th>
                                             <th className="pb-3 font-semibold">Dia.</th>
                                             <th className="pb-3 font-semibold">FCF</th>
@@ -1094,6 +1161,7 @@ export default function PatientDetailPage() {
                                                         : 'text-gray-900 dark:text-white'
                                                         }`}>{p.temperature.toFixed(1)}°C</td>
                                                     <td className="py-3 text-sm text-gray-900 dark:text-white">{p.poidsPatient.toFixed(1)} kg</td>
+                                                    <td className="py-3 text-sm text-gray-900 dark:text-white">{p.taillePatient.toFixed(0)} cm</td>
                                                     <td className={`py-3 text-sm font-medium ${hasAlert('pressionArterielleSystolique')
                                                         ? 'text-red-600 dark:text-red-400'
                                                         : 'text-gray-900 dark:text-white'
@@ -1128,8 +1196,10 @@ export default function PatientDetailPage() {
                                                             >
                                                                 <FileText className="w-4 h-4" />
                                                             </button>
+                                                        ) : p.statut === 'archive' ? (
+                                                            <span className="text-gray-400 text-xs italic">Archivé</span>
                                                         ) : (
-                                                            <span className="text-orange-500 text-xs">En attente</span>
+                                                            <span className="text-orange-500 text-xs font-medium">En attente</span>
                                                         )}
                                                     </td>
                                                 </tr>

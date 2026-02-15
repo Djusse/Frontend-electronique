@@ -80,6 +80,7 @@ export interface Parametres {
     id: number;
     patientId: number;
     poidsPatient: number;
+    taillePatient: number; // Taille en cm
     temperature: number;
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
@@ -90,7 +91,16 @@ export interface Parametres {
     saturationOxygene?: number; // SpO2 en %
     dateDernieresRegles?: string; // DDR - Date des dernières règles
     verrouilleParMedecinId?: number; // Lock field
+    verrouilleParMedecinNom?: string; // Nom du médecin qui verrouille
     verrouilleAt?: string; // Lock timestamp
+    statut?: 'en_attente' | 'diagnostique' | 'archive';
+    identifiantPatient?: string;
+    agePatient?: number;
+    nomCentreDeSante?: string;
+    deveui?: string;
+    localisation?: string;
+    contact?: string;
+    dispositifId?: number;
     diagnostic?: Diagnostic; // Lien avec la consultation
 }
 
@@ -305,7 +315,7 @@ export const mockMedecins: Medecin[] = [
 export const mockPatients: Patient[] = [
     {
         id: 1,
-        identifiantPatient: "DISP-YDE-001-P01",
+        identifiantPatient: "A840410001819123-P01",
         age: 28,
         semaineGrossesse: 32,
         telephone: "+237 699 001 001",
@@ -315,7 +325,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 2,
-        identifiantPatient: "DISP-YDE-001-P02",
+        identifiantPatient: "A840410001819123-P02",
         age: 32,
         semaineGrossesse: 28,
         telephone: "+237 677 002 002",
@@ -325,7 +335,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 3,
-        identifiantPatient: "DISP-DLA-002-P03",
+        identifiantPatient: "A840410001819124-P03",
         age: 25,
         semaineGrossesse: 36,
         telephone: "+237 655 003 003",
@@ -335,7 +345,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 4,
-        identifiantPatient: "DISP-DLA-002-P04",
+        identifiantPatient: "A840410001819124-P04",
         age: 29,
         semaineGrossesse: 24,
         telephone: "+237 690 004 004",
@@ -345,7 +355,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 5,
-        identifiantPatient: "DISP-BAF-003-P05",
+        identifiantPatient: "A840410001819125-P05",
         age: 35,
         semaineGrossesse: 30,
         telephone: "+237 688 005 005",
@@ -355,7 +365,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 6,
-        identifiantPatient: "DISP-BAF-003-P06",
+        identifiantPatient: "A840410001819125-P06",
         age: 27,
         semaineGrossesse: 38,
         telephone: "+237 699 006 006",
@@ -365,7 +375,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 7,
-        identifiantPatient: "DISP-MRE-005-P07",
+        identifiantPatient: "A840410001819127-P07",
         age: 31,
         semaineGrossesse: 26,
         telephone: "+237 677 007 007",
@@ -375,7 +385,7 @@ export const mockPatients: Patient[] = [
     },
     {
         id: 8,
-        identifiantPatient: "DISP-MRE-005-P08",
+        identifiantPatient: "A840410001819127-P08",
         age: 24,
         semaineGrossesse: 34,
         telephone: "+237 655 008 008",
@@ -404,6 +414,7 @@ export const generatePatientHistory = (patientId: number, count: number = 10): P
             id: patientId * 100 + i,
             patientId,
             poidsPatient: parseFloat((60 + Math.random() * 20 + (count - i) * 0.3).toFixed(1)),
+            taillePatient: parseFloat((150 + Math.random() * 25).toFixed(1)),
             temperature: parseFloat((36.2 + Math.random() * (isAbnormal ? 2 : 0.8)).toFixed(1)),
             pressionArterielleSystolique: Math.floor(105 + Math.random() * (isAbnormal ? 50 : 25)),
             pressionArterielleDiastolique: Math.floor(65 + Math.random() * (isAbnormal ? 30 : 15)),

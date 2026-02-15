@@ -15,7 +15,7 @@ interface PatientParametersChartProps {
     patientAge?: number;
 }
 
-type ParameterKey = 'temperature' | 'poidsPatient' | 'pressionArterielleSystolique' | 'pressionArterielleDiastolique' | 'frequenceFoetale' | 'glycemie';
+type ParameterKey = 'temperature' | 'poidsPatient' | 'taillePatient' | 'pressionArterielleSystolique' | 'pressionArterielleDiastolique' | 'frequenceFoetale' | 'glycemie';
 
 interface ParameterConfig {
     key: ParameterKey;
@@ -49,6 +49,15 @@ const PARAMETERS: ParameterConfig[] = [
         color: '#22c55e',
         colorDark: '#4ade80',
         icon: <Scale className="w-4 h-4" />,
+    },
+    {
+        key: 'taillePatient',
+        label: 'Taille',
+        shortLabel: 'Taille',
+        unit: 'cm',
+        color: '#10b981',
+        colorDark: '#34d399',
+        icon: <TrendingUp className="w-4 h-4" />,
     },
     {
         key: 'glycemie',
@@ -107,6 +116,7 @@ export default function PatientParametersChart({ parametres, patientAge }: Patie
         semaine: `SA ${p.semaineGrossesse}`,
         temperature: p.temperature,
         poidsPatient: p.poidsPatient,
+        taillePatient: p.taillePatient,
         pressionArterielleSystolique: p.pressionArterielleSystolique,
         pressionArterielleDiastolique: p.pressionArterielleDiastolique,
         frequenceFoetale: p.frequenceFoetale,

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { AdminSidebar } from '@/components/AdminSidebar';
 import { useToast } from '@/lib/ToastContext';
 import { Infirmier, Genre } from '@/lib/mockData';
-import { infirmiersApi, smsApi, SmsMessage } from '@/lib/adminApi';
+import { infirmiersApi, dispositifsApi, smsApi, SmsMessage } from '@/lib/adminApi';
 import {
     Plus, X, Save, Search, UserCheck, UserX,
     Phone, MapPin, Trash2, Users, Stethoscope, Loader2,
@@ -54,8 +54,39 @@ export default function InfirmiersPage() {
             setLoading(true);
             setError(null);
             const adminId = user?.role === 'ADMIN' ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : undefined;
-            const data = await infirmiersApi.getAll(adminId);
-            setInfirmiers(data);
+
+            const [infirmiersData, dispositifsData] = await Promise.all([
+                infirmiersApi.getAll(adminId),
+                dispositifsApi.getAll(adminId)
+            ]);
+
+            const now = new Date().getTime();
+            const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+            // Vérification de l'état de santé des infirmiers (Règle des 7 jours)
+            const updatedInfirmiers = await Promise.all(infirmiersData.map(async (inf) => {
+                const myDevices = dispositifsData.filter(d => d.infirmierId === inf.id);
+
+                // Si l'infirmier n'a pas de dispositifs, on ne change pas son statut automatiquement ici
+                if (myDevices.length === 0) return inf;
+
+                const hasRecentData = myDevices.some(d => {
+                    if (!d.derniereMesure) return false;
+                    const lastMs = new Date(d.derniereMesure).getTime();
+                    return (now - lastMs) < sevenDaysMs;
+                });
+
+                if (hasRecentData && inf.statut !== 'actif') {
+                    return await infirmiersApi.updateStatut(inf.id, 'actif');
+                } else if (!hasRecentData && inf.statut === 'actif') {
+                    // Si aucune donnée depuis 7 jours, il devient inactif
+                    return await infirmiersApi.updateStatut(inf.id, 'inactif');
+                }
+
+                return inf;
+            }));
+
+            setInfirmiers(updatedInfirmiers);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
         } finally {
@@ -75,17 +106,17 @@ export default function InfirmiersPage() {
         const infirmier = infirmiers.find(i => i.id === id);
         if (!infirmier) return;
 
-        const newStatut = infirmier.statut === 'actif' ? 'inactif' : 'actif';
+        if (infirmier.statut === 'actif') {
+            showToast("Le passage à 'Inactif' est automatique après 7 jours sans données.", "info");
+            return;
+        }
+
+        // Si on veut forcer le passage à actif manuellement (pourrait être utile)
         try {
             setSaving(true);
-            const updated = await infirmiersApi.updateStatut(id, newStatut);
-            setInfirmiers(prev => prev.map(i =>
-                i.id === id ? updated : i
-            ));
-            if (selectedInfirmier?.id === id) {
-                setSelectedInfirmier(updated);
-            }
-            showToast('Statut mis à jour avec succès', 'success');
+            const updated = await infirmiersApi.updateStatut(id, 'actif');
+            setInfirmiers(prev => prev.map(i => i.id === id ? updated : i));
+            showToast('Infirmier activé manuellement', 'success');
         } catch (err) {
             showToast('Erreur: ' + (err instanceof Error ? err.message : 'Erreur inconnue'), 'error');
         } finally {
@@ -113,7 +144,8 @@ export default function InfirmiersPage() {
 
         try {
             setSendingSms(true);
-            await smsApi.send(selectedInfirmier.id, smsMessage.trim(), user?.email || 'Admin');
+            const adminId = user?.id ? (typeof user.id === 'string' ? parseInt(user.id) : user.id) : 0;
+            await smsApi.send(selectedInfirmier.id, smsMessage.trim(), adminId);
             showToast(`SMS envoyé à ${selectedInfirmier.prenom} ${selectedInfirmier.nom}`, 'success');
             setSmsMessage('');
             setShowSmsModal(false);
