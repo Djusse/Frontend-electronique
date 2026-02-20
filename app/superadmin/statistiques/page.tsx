@@ -8,13 +8,14 @@ import { Medecin, Dispositif } from '@/lib/mockData';
 import {
     BarChart3, TrendingUp, Users, Activity,
     Calendar, Clock, CheckCircle, Heart, Loader2, AlertTriangle,
-    PieChart as PieIcon, BarChart as BarIcon, LineChart as LineIcon, MapPin
+    PieChart as PieIcon, BarChart as BarIcon, LineChart as LineIcon, MapPin, Download
 } from 'lucide-react';
 import {
     ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
     BarChart, Bar, PieChart, Pie, Cell, Legend, LineChart, Line
 } from 'recharts';
 import { statistiquesApi, medecinsApi, dispositifsApi, TrendData } from '@/lib/adminApi';
+import { diagnosticApi, feedbackIAApi } from '@/lib/medecinApi';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -38,7 +39,9 @@ export default function StatistiquesPage() {
     const [dispositifs, setDispositifs] = useState<Dispositif[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [avgTime, setAvgTime] = useState<string>('~');
     const [period, setPeriod] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
+    const [isExporting, setIsExporting] = useState(false);
 
     useEffect(() => {
         if (!isAuthenticated || (user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN')) {
@@ -73,10 +76,39 @@ export default function StatistiquesPage() {
             if (user?.role === 'SUPER_ADMIN') {
                 setTrendData(results[3]);
             }
+
+            const avgSeconds = await diagnosticApi.getAverageProcessingTime();
+            if (avgSeconds !== null && avgSeconds !== undefined) {
+                const hours = Math.floor(avgSeconds / 3600);
+                const minutes = Math.floor((avgSeconds % 3600) / 60);
+                setAvgTime(hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`);
+            } else {
+                setAvgTime('N/A');
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Erreur lors du chargement');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleExportCSV = async () => {
+        try {
+            setIsExporting(true);
+            const blob = await feedbackIAApi.exportCsv();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `feedbacks_medecins_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (err) {
+            console.error('Export failed:', err);
+            alert('Erreur lors de l\'export du fichier CSV');
+        } finally {
+            setIsExporting(false);
         }
     };
 
@@ -196,7 +228,20 @@ export default function StatistiquesPage() {
                         </p>
                     </div>
                     {user?.role === 'SUPER_ADMIN' && (
-                        <div className="flex space-x-2">
+                        <div className="flex space-x-3">
+                            <button
+                                onClick={handleExportCSV}
+                                disabled={isExporting}
+                                className="flex items-center space-x-2 px-4 py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-sm font-medium text-primary-600 dark:text-primary-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+                                title="Télécharger les feedbacks médecins pour réentraînement IA"
+                            >
+                                {isExporting ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <Download className="w-4 h-4" />
+                                )}
+                                <span>{isExporting ? 'Export...' : 'Export Feedbacks IA'}</span>
+                            </button>
                             <div className="px-4 py-2 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center">
                                 <Calendar className="w-4 h-4 mr-2 text-primary-500" />
                                 Derniers 30 jours
@@ -206,14 +251,14 @@ export default function StatistiquesPage() {
                 </div>
 
                 {/* Vue d'ensemble */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-700 transition-transform hover:scale-[1.02]">
                         <div className="flex items-center space-x-4">
                             <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
                                 <BarChart3 className="w-7 h-7 text-blue-600 dark:text-blue-400" />
                             </div>
                             <div>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Total Diagnostics</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Total des Diagnostics</p>
                                 <p className="text-3xl font-bold text-gray-900 dark:text-white">{stats.totalDiagnostics}</p>
                             </div>
                         </div>
@@ -225,7 +270,7 @@ export default function StatistiquesPage() {
                                 <TrendingUp className="w-7 h-7 text-green-600 dark:text-green-400" />
                             </div>
                             <div>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Taux Réponse</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Taux de Réponse Médicale</p>
                                 <p className="text-3xl font-bold text-gray-900 dark:text-white">{stats.tauxReponse}%</p>
                             </div>
                         </div>
@@ -237,7 +282,7 @@ export default function StatistiquesPage() {
                                 <CheckCircle className="w-7 h-7 text-purple-600 dark:text-purple-400" />
                             </div>
                             <div>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Ce Mois</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Volume du Mois</p>
                                 <p className="text-3xl font-bold text-gray-900 dark:text-white">{stats.diagnosticsCeMois}</p>
                             </div>
                         </div>
@@ -254,6 +299,32 @@ export default function StatistiquesPage() {
                             </div>
                         </div>
                     </div>
+
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-700 transition-transform hover:scale-[1.02]">
+                        <div className="flex items-center space-x-4">
+                            <div className="w-14 h-14 bg-red-100 dark:bg-red-900/30 rounded-2xl flex items-center justify-center">
+                                <AlertTriangle className="w-7 h-7 text-red-600 dark:text-red-400" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Dossiers en Attente</p>
+                                <p className="text-3xl font-bold text-gray-900 dark:text-white">{stats.parametresEnAttente}</p>
+                                <p className="text-[10px] text-gray-400 font-medium">sur {stats.totalParametres} total</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-700 transition-transform hover:scale-[1.02]">
+                        <div className="flex items-center space-x-4">
+                            <div className="w-14 h-14 bg-yellow-100 dark:bg-yellow-900/30 rounded-2xl flex items-center justify-center">
+                                <Clock className="w-7 h-7 text-yellow-600 dark:text-yellow-400" />
+                            </div>
+                            <div>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Traitement Moyen</p>
+                                <p className="text-3xl font-bold text-gray-900 dark:text-white">{avgTime}</p>
+                                <p className="text-[10px] text-gray-400 font-medium">par diagnostic</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {user?.role === 'SUPER_ADMIN' && (
@@ -266,7 +337,7 @@ export default function StatistiquesPage() {
                                     <div>
                                         <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
                                             <LineIcon className="w-6 h-6 mr-3 text-blue-500" />
-                                            Activité
+                                            Volume des Diagnostics
                                         </h2>
                                         <p className="text-sm text-gray-500 mt-1">
                                             {period === 'week' ? "7 derniers jours" :
@@ -338,7 +409,7 @@ export default function StatistiquesPage() {
                                     <div>
                                         <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
                                             <PieIcon className="w-6 h-6 mr-3 text-red-500" />
-                                            Niveaux de Gravité
+                                            Niveaux d&apos;Urgence
                                         </h2>
                                         <p className="text-sm text-gray-500 mt-1">Répartition des diagnostics par urgence</p>
                                     </div>
@@ -354,9 +425,11 @@ export default function StatistiquesPage() {
                                                 dataKey="value"
                                                 animationDuration={1000}
                                             >
-                                                {pieData.map((entry, index) => (
-                                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                                ))}
+                                                {pieData.map((entry, index) => {
+                                                    const color = entry.name === 'Critique' ? '#ef4444' :
+                                                        entry.name === 'Urgent' ? '#f59e0b' : '#10b981';
+                                                    return <Cell key={`cell-${index}`} fill={color} />;
+                                                })}
                                             </Pie>
                                             <Tooltip
                                                 contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
@@ -373,7 +446,7 @@ export default function StatistiquesPage() {
                             <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
                                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
                                     <Activity className="w-5 h-5 mr-2 text-purple-500" />
-                                    Par Spécialité
+                                    Diagnostics par Spécialité
                                 </h3>
                                 <div className="h-64">
                                     <ResponsiveContainer width="100%" height="100%">
@@ -399,7 +472,7 @@ export default function StatistiquesPage() {
                             <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
                                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
                                     <MapPin className="w-5 h-5 mr-2 text-green-500" />
-                                    Activité par Centre
+                                    Activité par Centre de Santé
                                 </h3>
                                 <div className="h-64">
                                     <ResponsiveContainer width="100%" height="100%">
@@ -426,7 +499,7 @@ export default function StatistiquesPage() {
                             <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
                                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6 flex items-center">
                                     <Activity className="w-5 h-5 mr-2 text-blue-500" />
-                                    État du Parc
+                                    État du Parc IoT
                                 </h3>
                                 <div className="flex justify-center mb-6">
                                     <div className="relative w-40 h-40">
@@ -522,7 +595,7 @@ export default function StatistiquesPage() {
                             <div>
                                 <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center">
                                     <Users className="w-6 h-6 mr-3 text-primary-500" />
-                                    Performances par Administrateurs
+                                    Activité par Administrateur
                                 </h2>
                                 <p className="text-sm text-gray-500 mt-1">Classement basé sur le volume d&apos;activité des médecins supervisés</p>
                             </div>

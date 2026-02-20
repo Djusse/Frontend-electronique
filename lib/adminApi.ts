@@ -508,8 +508,9 @@ export const statistiquesApi = {
         const url = adminId ? `/statistiques?adminId=${adminId}` : '/statistiques';
         return await fetchApi<DashboardStats>(url);
     },
-    getTrends: async (): Promise<TrendData> => {
-        return await fetchApi<TrendData>('/statistiques/trends');
+    getTrends: async (adminId?: number): Promise<TrendData> => {
+        const url = adminId ? `/statistiques/trends?adminId=${adminId}` : '/statistiques/trends';
+        return await fetchApi<TrendData>(url);
     }
 };
 
@@ -581,6 +582,7 @@ export interface Administrateur {
     tempPassword?: string;
     createdAt: string;
     updatedAt: string;
+    patientLockTimeout: number;
 }
 
 export interface AdministrateurRequest {
@@ -636,6 +638,11 @@ export const adminManagementApi = {
                 ancienMotDePasse: oldPassword,
                 nouveauMotDePasse: newPassword
             })
+        });
+    },
+    updateLockTimeout: async (id: number, timeout: number): Promise<Administrateur> => {
+        return fetchApi<Administrateur>(`/administrateurs/${id}/lock-timeout?timeout=${timeout}`, {
+            method: 'PATCH'
         });
     }
 };

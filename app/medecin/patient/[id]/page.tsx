@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import {
+    ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ReferenceLine
+} from 'recharts';
 import { Thresholds, DEFAULT_THRESHOLDS, calculateAlerts, Alert as VitalAlert, seuilsApi } from '@/lib/thresholds';
 import AIRatingStars from '@/components/AIRatingStars';
 import PatientParametersChart from '@/components/PatientParametersChart';
@@ -30,6 +33,7 @@ interface AIPrediction {
         impact: number; // positif = contribue au diagnostic, négatif = contre
     }[];
     recommandation: string;
+    justRecommendations: string;
 }
 
 const DIAGNOSES_CLASSES = [
@@ -53,6 +57,30 @@ const getRecommandation = (classeCode: number): string => {
     return recommandations[classeCode] || "Consultation médicale approfondie recommandée.";
 };
 
+const CustomSHAPTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+        const data = payload[0].payload;
+        return (
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700">
+                <p className="font-bold text-gray-900 dark:text-white mb-1">{data.feature}</p>
+                <div className="space-y-1">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Valeur: <span className="font-semibold text-gray-900 dark:text-white">
+                            {typeof data.value === 'number' ? data.value.toFixed(1) : data.value}
+                        </span>
+                    </p>
+                    <p className="text-xs">
+                        Influence: <span className={`font-bold ${data.impact > 0 ? 'text-red-500' : 'text-green-500'}`}>
+                            {data.impact > 0 ? '+' : ''}{(data.impact * 100).toFixed(1)}%
+                        </span>
+                    </p>
+                </div>
+            </div>
+        );
+    }
+    return null;
+};
+
 export default function PatientDetailPage() {
     const { user, isAuthenticated } = useAuth();
     const { showToast } = useToast();
@@ -65,12 +93,17 @@ export default function PatientDetailPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [diagnostic, setDiagnostic] = useState('');
+    const [niveauUrgence, setNiveauUrgence] = useState('NORMAL');
     const [existingDiagnosticId, setExistingDiagnosticId] = useState<number | null>(null);
     const [sending, setSending] = useState(false);
     const [success, setSuccess] = useState(false);
     const [showFullHistory, setShowFullHistory] = useState(false);
     const [selectedDiagnostic, setSelectedDiagnostic] = useState<Diagnostic | null>(null);
     const [showConfirmSend, setShowConfirmSend] = useState(false);
+    const [lockExpiration, setLockExpiration] = useState<number | null>(null);
+    const [lockLost, setLockLost] = useState(false);
+    const [timeRemaining, setTimeRemaining] = useState<number | null>(null);
+    const [showLockRenewalModal, setShowLockRenewalModal] = useState(false);
 
     // IA States
     const [aiPrediction, setAiPrediction] = useState<AIPrediction | null>(null);
@@ -112,6 +145,65 @@ export default function PatientDetailPage() {
         };
     }, []);
 
+    // Real-time lock management and countdown
+    useEffect(() => {
+        if (!lockExpiration || lockLost || showLockRenewalModal) return;
+
+        const timer = setInterval(() => {
+            const now = Date.now();
+            const remaining = Math.max(0, Math.floor((lockExpiration - now) / 1000));
+            setTimeRemaining(remaining);
+
+            // Trigger renewal modal when 1 minute remains
+            if (remaining <= 60 && remaining > 0 && !showLockRenewalModal) {
+                setShowLockRenewalModal(true);
+            }
+
+            // Lock truly expired
+            if (remaining === 0) {
+                clearInterval(timer);
+                if (patient?.latestParams?.id && user?.id) {
+                    parametresLockApi.checkLockStatus(patient.latestParams.id, user.id)
+                        .then(isLockedByOther => {
+                            if (isLockedByOther) {
+                                setLockLost(true);
+                                showToast("Délai de consultation expiré. Le dossier a été libéré.", "error");
+                            } else {
+                                setShowLockRenewalModal(true);
+                            }
+                        });
+                }
+            }
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [lockExpiration, lockLost, showLockRenewalModal, patient, user]);
+
+    const handleRenewLock = async () => {
+        if (!patient?.latestParams?.id || !user?.id) return;
+        try {
+            const updatedParams = await parametresLockApi.renewLock(patient.latestParams.id, user.id);
+            if (updatedParams.verrouilleAt && updatedParams.lockTimeoutMinutes) {
+                const expiry = new Date(updatedParams.verrouilleAt).getTime() + (updatedParams.lockTimeoutMinutes * 60 * 1000);
+                setLockExpiration(expiry);
+                setTimeRemaining(Math.max(0, Math.floor((expiry - Date.now()) / 1000)));
+            }
+            setShowLockRenewalModal(false);
+            showToast("Verrouillage renouvelé.", "success");
+        } catch (err: any) {
+            setShowLockRenewalModal(false);
+            setLockLost(true);
+            showToast(err.message || "Impossible de renouveler le verrou.", "error");
+        }
+    };
+
+    const handleExitLock = async () => {
+        if (patient?.latestParams?.id) {
+            await parametresLockApi.unlock(patient.latestParams.id).catch(console.error);
+        }
+        router.push('/medecin');
+    };
+
     const fetchPatientData = async () => {
         try {
             setLoading(true);
@@ -130,9 +222,11 @@ export default function PatientDetailPage() {
                     const existingDiag = await diagnosticApi.getByParametresId(foundPatient.latestParams.id);
                     if (existingDiag) {
                         setDiagnostic(existingDiag.contenu || '');
+                        setNiveauUrgence(existingDiag.niveauUrgence || 'NORMAL');
                         setExistingDiagnosticId(existingDiag.id);
                     } else {
                         setDiagnostic('');
+                        setNiveauUrgence('NORMAL');
                         setExistingDiagnosticId(null);
                     }
                 } catch (e) {
@@ -143,8 +237,14 @@ export default function PatientDetailPage() {
             // Try to lock the patient parameters
             if (foundPatient.latestParams?.id && user?.id) {
                 try {
-                    await parametresLockApi.lock(foundPatient.latestParams.id, user.id);
+                    const lockData = await parametresLockApi.lock(foundPatient.latestParams.id, user.id);
                     lockIdRef.current = foundPatient.latestParams.id;
+
+                    if (lockData.verrouilleAt && lockData.lockTimeoutMinutes) {
+                        const expiry = new Date(lockData.verrouilleAt).getTime() + (lockData.lockTimeoutMinutes * 60 * 1000);
+                        setLockExpiration(expiry);
+                        setTimeRemaining(Math.max(0, Math.floor((expiry - Date.now()) / 1000)));
+                    }
                 } catch (err: any) {
                     // Check if locked by another doctor
                     if (foundPatient.latestParams?.id && user?.id) {
@@ -156,7 +256,6 @@ export default function PatientDetailPage() {
                             return;
                         }
                     }
-                    // Fallback to generic message if status check above didn't catch it
                     setError("Ce dossier est temporairement inaccessible.");
                 }
             }
@@ -279,7 +378,7 @@ export default function PatientDetailPage() {
         // Validate required fields
         if (!patient.age || !latestParams.poidsPatient || !latestParams.taillePatient || !latestParams.temperature ||
             !latestParams.pressionArterielleSystolique || !latestParams.pressionArterielleDiastolique ||
-            !latestParams.frequenceFoetale) {
+            !latestParams.frequenceFoetale || !latestParams.frequenceCardiaqueMere) {
             console.error('Missing required fields:', {
                 age: patient.age,
                 poidsPatient: latestParams.poidsPatient,
@@ -287,7 +386,8 @@ export default function PatientDetailPage() {
                 temperature: latestParams.temperature,
                 pressionArterielleSystolique: latestParams.pressionArterielleSystolique,
                 pressionArterielleDiastolique: latestParams.pressionArterielleDiastolique,
-                frequenceFoetale: latestParams.frequenceFoetale
+                frequenceFoetale: latestParams.frequenceFoetale,
+                frequenceCardiaqueMere: latestParams.frequenceCardiaqueMere
             });
             setShowAIPanel(true);
             setAiPrediction({
@@ -313,6 +413,7 @@ export default function PatientDetailPage() {
                 pressionArterielleSystolique: Number(latestParams.pressionArterielleSystolique),
                 pressionArterielleDiastolique: Number(latestParams.pressionArterielleDiastolique),
                 frequenceFoetale: Number(latestParams.frequenceFoetale),
+                frequenceCardiaqueMere: Number(latestParams.frequenceCardiaqueMere),
                 glycemie: Number(latestParams.glycemie || 5.0),
                 includeExplanation: true
             });
@@ -324,16 +425,54 @@ export default function PatientDetailPage() {
 
             // Parse SHAP values from explicationSHAP if available
             let shapValues: { feature: string; value: number; impact: number }[] = [];
-            if (response.explicationSHAP) {
+
+            if (response.explicationSHAP && (response.explicationSHAP as any).parametres_influents) {
+                const explication = response.explicationSHAP as any;
+
+                // Helper to format names
+                const formatFeatureName = (name: string) => {
+                    const mapping: { [key: string]: string } = {
+                        'age_patient': 'Âge Patiente',
+                        'poids_patient': 'Poids',
+                        'taille_patient': 'Taille',
+                        'temperature': 'Température',
+                        'pression_arterielle_systolique': 'PA Systolique',
+                        'pression_arterielle_diastolique': 'PA Diastolique',
+                        'frequence_foetale': 'Fréq. Fœtale',
+                        'frequence_cardiaque_mere': 'Fréq. Maman',
+                        'glycemie': 'Glycémie'
+                    };
+                    return mapping[name] || name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                };
+
+                shapValues = explication.parametres_influents.map((item: any) => ({
+                    feature: formatFeatureName(item.nom),
+                    value: item.valeur,
+                    // The backend provides shap_value with the correct sign:
+                    // Positive (Red) = Increases risk
+                    // Negative (Green) = Decreases risk
+                    impact: item.shap_value
+                })).sort((a: any, b: any) => Math.abs(b.impact) - Math.abs(a.impact));
+
+                // Add Base Value (reference point)
+                if (explication.base_value !== undefined) {
+                    shapValues.push({
+                        feature: 'Valeur de Base',
+                        value: explication.base_value,
+                        impact: 0
+                    });
+                }
+            } else if (response.explicationSHAP) {
+                // Compatibility with older flat format
                 shapValues = Object.entries(response.explicationSHAP).map(([key, value]) => ({
-                    feature: key.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    feature: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
                     value: typeof value === 'number' ? value : 0,
                     impact: typeof value === 'number' ? value : 0
                 })).sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
             } else {
                 // Fallback with static values
                 shapValues = [
-                    { feature: 'Âge maternel', value: patient.age, impact: 0 },
+                    { feature: 'Âge Patiente', value: patient.age, impact: 0 },
                     { feature: 'Poids', value: latestParams.poidsPatient, impact: 0 },
                     { feature: 'Taille', value: latestParams.taillePatient, impact: 0 },
                     { feature: 'Température', value: latestParams.temperature, impact: 0 },
@@ -348,9 +487,22 @@ export default function PatientDetailPage() {
                 classe: response.classePredite || classInfo.label,
                 confiance: (response.scoreConfiance || 0) * 100, // Convert to percentage
                 shapValues,
-                // Use explicationMedecin from backend as the recommendation
-                recommandation: response.explicationMedecin || getRecommandation(classInfo.code)
+                // Use explicationMedecin from backend as the full report
+                recommandation: response.explicationMedecin || getRecommandation(classInfo.code),
+                // Just the recommendations for the "Use" button
+                justRecommendations: response.recommandationsIA
+                    ? response.recommandationsIA.map(r => `• ${r.description} (${r.priorite === 'haute' ? 'URGENT' : 'Priorité ' + r.priorite})`).join('\n')
+                    : getRecommandation(classInfo.code)
             });
+
+            // Auto-set urgency level based on AI prediction
+            if (response.classePredite?.toLowerCase() === 'normal') {
+                setNiveauUrgence('NORMAL');
+            } else if (['pré-éclampsie', 'souffrance fœtale', 'travail prématuré'].includes(response.classePredite?.toLowerCase() || '')) {
+                setNiveauUrgence('CRITIQUE');
+            } else {
+                setNiveauUrgence('URGENT');
+            }
 
             // Reset service unavailable flag on success
             setAiServiceUnavailable(false);
@@ -384,12 +536,14 @@ export default function PatientDetailPage() {
                 if (existingDiagnosticId) {
                     await diagnosticApi.update(existingDiagnosticId, {
                         contenu: diagnostic,
+                        niveauUrgence: niveauUrgence,
                         medecinId: user.id || 1,
                         parametresId: latestParams.id
                     });
                 } else {
                     await diagnosticApi.create({
                         contenu: diagnostic,
+                        niveauUrgence: niveauUrgence,
                         medecinId: user.id || 1,
                         parametresId: latestParams.id
                     });
@@ -638,7 +792,7 @@ export default function PatientDetailPage() {
                                         : 'bg-rose-50 dark:bg-rose-900/20'
                                         }`}>
                                         <div className="flex items-center space-x-2 mb-2">
-                                            <Heart className={`w-5 h-5 ${latestParams.frequenceFoetale < 110 || latestParams.frequenceFoetale > 160
+                                            <Heart className={`w-5 h-5 ${latestParams.frequenceFoetale < thresholds.frequenceFoetaleMin || latestParams.frequenceFoetale > thresholds.frequenceFoetaleMax
                                                 ? 'text-red-600 dark:text-red-400'
                                                 : 'text-pink-600 dark:text-pink-400'
                                                 }`} />
@@ -646,6 +800,23 @@ export default function PatientDetailPage() {
                                         </div>
                                         <p className="text-2xl font-bold text-gray-900 dark:text-white">
                                             {latestParams.frequenceFoetale} <span className="text-sm font-normal">bpm</span>
+                                        </p>
+                                    </div>
+
+                                    {/* Fréquence Cardiaque Maman */}
+                                    <div className={`p-4 rounded-xl ${latestParams.frequenceCardiaqueMere < thresholds.frequenceCardiaqueMereMin || latestParams.frequenceCardiaqueMere > thresholds.frequenceCardiaqueMereMax
+                                        ? 'bg-red-50 dark:bg-red-900/20'
+                                        : 'bg-pink-50 dark:bg-pink-900/20'
+                                        }`}>
+                                        <div className="flex items-center space-x-2 mb-2">
+                                            <Activity className={`w-5 h-5 ${latestParams.frequenceCardiaqueMere < thresholds.frequenceCardiaqueMereMin || latestParams.frequenceCardiaqueMere > thresholds.frequenceCardiaqueMereMax
+                                                ? 'text-red-600 dark:text-red-400'
+                                                : 'text-pink-600 dark:text-pink-400'
+                                                }`} />
+                                            <span className="text-sm text-gray-600 dark:text-gray-400">Fréq. Maman</span>
+                                        </div>
+                                        <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                                            {latestParams.frequenceCardiaqueMere} <span className="text-sm font-normal">bpm</span>
                                         </p>
                                     </div>
 
@@ -796,7 +967,7 @@ export default function PatientDetailPage() {
                                         {loadingAI ? (
                                             <div className="text-center py-8">
                                                 <Loader2 className="w-12 h-12 text-purple-600 animate-spin mx-auto mb-4" />
-                                                <p className="text-gray-600 dark:text-gray-400">Analyse des 6 paramètres en cours...</p>
+                                                <p className="text-gray-600 dark:text-gray-400">Analyse des 9 paramètres en cours...</p>
                                                 <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">Modèle CNN 1D + SHAP</p>
                                             </div>
                                         ) : aiPrediction && (
@@ -829,29 +1000,62 @@ export default function PatientDetailPage() {
                                                     </div>
                                                 </div>
 
-                                                {/* SHAP Values */}
+                                                {/* SHAP Values Chart */}
                                                 <div className="p-4 bg-white dark:bg-gray-800 rounded-xl">
-                                                    <div className="flex items-center space-x-2 mb-3">
-                                                        <BarChart3 className="w-5 h-5 text-pink-600 dark:text-pink-400" />
-                                                        <p className="font-semibold text-gray-900 dark:text-white">Paramètres influents (SHAP)</p>
+                                                    <div className="flex items-center justify-between mb-4">
+                                                        <div className="flex items-center space-x-2">
+                                                            <BarChart3 className="w-5 h-5 text-pink-600 dark:text-pink-400" />
+                                                            <p className="font-semibold text-gray-900 dark:text-white">Influence des paramètres (%)</p>
+                                                        </div>
+                                                        <span className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Technologie SHAP</span>
                                                     </div>
-                                                    <div className="space-y-2">
-                                                        {aiPrediction.shapValues.map((shap, i) => (
-                                                            <div key={i} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                                                                <span className="text-sm text-gray-700 dark:text-gray-300">{shap.feature}</span>
-                                                                <div className="flex items-center space-x-2">
-                                                                    <span className="text-sm font-medium text-gray-900 dark:text-white">
-                                                                        {typeof shap.value === 'number' ? shap.value.toFixed(1) : shap.value}
-                                                                    </span>
-                                                                    <span className={`w-16 h-2 rounded-full ${shap.impact > 0 ? 'bg-red-400' : 'bg-green-400'
-                                                                        }`} style={{ width: `${Math.min(Math.abs(shap.impact) * 200, 64)}px` }}></span>
-                                                                    <span className={`text-xs font-medium px-2 py-0.5 rounded ${shap.impact > 0 ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                                                                        }`}>
-                                                                        {shap.impact > 0 ? '+' : ''}{(shap.impact * 100).toFixed(0)}%
-                                                                    </span>
-                                                                </div>
-                                                            </div>
-                                                        ))}
+
+                                                    <div className="h-[340px] w-full">
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <BarChart
+                                                                data={aiPrediction.shapValues}
+                                                                layout="vertical"
+                                                                margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+                                                                barSize={18}
+                                                            >
+                                                                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#e5e7eb" opacity={0.3} />
+                                                                <XAxis type="number" hide domain={['auto', 'auto']} />
+                                                                <YAxis
+                                                                    type="category"
+                                                                    dataKey="feature"
+                                                                    width={120}
+                                                                    tick={{ fontSize: 10, fill: '#9ca3af', fontWeight: 500 }}
+                                                                    axisLine={false}
+                                                                    tickLine={false}
+                                                                />
+                                                                <Tooltip content={<CustomSHAPTooltip />} cursor={{ fill: 'rgba(0,0,0,0.02)' }} />
+                                                                <ReferenceLine x={0} stroke="#94a3b8" strokeWidth={1} strokeDasharray="3 3" />
+                                                                <Bar
+                                                                    dataKey="impact"
+                                                                    radius={[0, 4, 4, 0]}
+                                                                >
+                                                                    {aiPrediction.shapValues.map((entry, index) => (
+                                                                        <Cell
+                                                                            key={`cell-${index}`}
+                                                                            fill={entry.impact > 0 ? '#f87171' : '#4ade80'}
+                                                                            // On inverse le rayon pour les valeurs négatives (barres à gauche)
+                                                                            radius={entry.impact < 0 ? [4, 0, 0, 4] : [0, 4, 4, 0]}
+                                                                        />
+                                                                    ))}
+                                                                </Bar>
+                                                            </BarChart>
+                                                        </ResponsiveContainer>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-center space-x-8 mt-4 pt-4 border-t border-gray-50 dark:border-gray-700/50">
+                                                        <div className="flex items-center space-x-2">
+                                                            <div className="w-3 h-3 bg-red-400 rounded-full shadow-sm shadow-red-400/20"></div>
+                                                            <span className="text-[11px] font-medium text-gray-500">Augmente le risque</span>
+                                                        </div>
+                                                        <div className="flex items-center space-x-2">
+                                                            <div className="w-3 h-3 bg-green-400 rounded-full shadow-sm shadow-green-400/20"></div>
+                                                            <span className="text-[11px] font-medium text-gray-500">Réduit le risque</span>
+                                                        </div>
                                                     </div>
                                                 </div>
 
@@ -902,7 +1106,7 @@ export default function PatientDetailPage() {
 
                                                 {/* Use AI Suggestion Button */}
                                                 <button
-                                                    onClick={() => setDiagnostic(prev => prev + (prev ? '\n\n' : '') + `[IA - ${aiPrediction.classe} (${aiPrediction.confiance.toFixed(2)}%)]\n${aiPrediction.recommandation.replace(/\*\*/g, '')}`)}
+                                                    onClick={() => setDiagnostic(prev => prev + (prev ? '\n\n' : '') + `[${aiPrediction.classe}]\n${aiPrediction.justRecommendations}`)}
                                                     className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors"
                                                 >
                                                     <Zap className="w-5 h-5" />
@@ -913,7 +1117,7 @@ export default function PatientDetailPage() {
                                                 <div className="mt-4">
                                                     <AIRatingStars
                                                         currentRating={aiRating}
-                                                        onRate={async (rating) => {
+                                                        onRate={async (rating, comment) => {
                                                             setAiRating(rating);
                                                             // Send rating to backend to improve AI model
                                                             try {
@@ -925,11 +1129,13 @@ export default function PatientDetailPage() {
                                                                     pressionSystolique: latestParams?.pressionArterielleSystolique || 0,
                                                                     pressionDiastolique: latestParams?.pressionArterielleDiastolique || 0,
                                                                     frequenceFoetale: latestParams?.frequenceFoetale || 0,
+                                                                    frequenceCardiaqueMere: latestParams?.frequenceCardiaqueMere || 0,
                                                                     glycemie: latestParams?.glycemie,
                                                                     classePredite: aiPrediction.classe,
                                                                     scoreConfiance: aiPrediction.confiance / 100, // Convert back to 0-1
                                                                     explicationMedecin: aiPrediction.recommandation,
                                                                     noteMedecin: rating,
+                                                                    commentaireMedecin: comment,
                                                                     medecinId: user?.id || 0,
                                                                     parametresId: latestParams?.id
                                                                 });
@@ -946,12 +1152,69 @@ export default function PatientDetailPage() {
                                     </div>
                                 )}
 
+                                {lockLost && activeTab === 'overview' && (
+                                    <div className="mb-6 bg-red-100 dark:bg-red-900/30 border-2 border-red-500 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top duration-500">
+                                        <div className="flex items-center space-x-4">
+                                            <div className="w-12 h-12 bg-red-500 rounded-full flex items-center justify-center animate-pulse">
+                                                <Lock className="w-6 h-6 text-white" />
+                                            </div>
+                                            <div>
+                                                <h3 className="text-lg font-bold text-red-700 dark:text-red-400">Verrouillage Expiré</h3>
+                                                <p className="text-sm text-red-600 dark:text-red-400/80">
+                                                    Votre session sur ce dossier a expiré. Un autre médecin peut maintenant prendre la main.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={() => {
+                                                setLockLost(false);
+                                                fetchPatientData();
+                                            }}
+                                            className="px-6 py-2 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all flex items-center"
+                                        >
+                                            <Zap className="w-4 h-4 mr-2" />
+                                            Récupérer le verrou
+                                        </button>
+                                    </div>
+                                )}
+
                                 {/* Diagnostic Form Section */}
                                 <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 p-6">
                                     <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                                         <Send className="w-5 h-5 text-primary-600" />
                                         {existingDiagnosticId ? "Modifier le Diagnostic" : "Rédiger & Envoyer le Diagnostic"}
                                     </h2>
+
+                                    {/* Urgency Level Selector */}
+                                    <div className="mb-6">
+                                        <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+                                            Niveau de Gravité / Urgence
+                                        </label>
+                                        <div className="grid grid-cols-3 gap-3">
+                                            {[
+                                                { value: 'NORMAL', label: 'Normal', color: 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800/30', activeColor: 'bg-green-600 text-white border-green-600 shadow-lg shadow-green-600/20', icon: CheckCircle },
+                                                { value: 'URGENT', label: 'Urgent', color: 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800/30', activeColor: 'bg-orange-600 text-white border-orange-600 shadow-lg shadow-orange-600/20', icon: AlertTriangle },
+                                                { value: 'CRITIQUE', label: 'Critique', color: 'bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800/30', activeColor: 'bg-red-600 text-white border-red-600 shadow-lg shadow-red-600/20', icon: Zap }
+                                            ].map((level) => {
+                                                const Icon = level.icon;
+                                                const isActive = niveauUrgence === level.value;
+                                                return (
+                                                    <button
+                                                        key={level.value}
+                                                        type="button"
+                                                        onClick={() => setNiveauUrgence(level.value)}
+                                                        className={`flex items-center justify-center p-3 rounded-xl border-2 transition-all duration-300 ${isActive
+                                                            ? level.activeColor
+                                                            : `${level.color} border-transparent hover:border-gray-300 dark:hover:border-gray-600 opacity-70 hover:opacity-100`
+                                                            }`}
+                                                    >
+                                                        <Icon className={`w-5 h-5 mr-2 ${isActive ? 'text-white' : ''}`} />
+                                                        <span className="font-bold">{level.label}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
 
                                     <textarea
                                         value={diagnostic}
@@ -1033,6 +1296,7 @@ export default function PatientDetailPage() {
                                                 <th className="pb-3 font-semibold">Taille (cm)</th>
                                                 <th className="pb-3 font-semibold">TA</th>
                                                 <th className="pb-3 font-semibold">FCF</th>
+                                                <th className="pb-3 font-semibold text-pink-600 dark:text-pink-400">FCM</th>
                                                 <th className="pb-3 font-semibold">Glycémie</th>
                                                 <th className="pb-3 font-semibold">SpO₂</th>
                                                 <th className="pb-3 font-semibold">DDR</th>
@@ -1065,6 +1329,10 @@ export default function PatientDetailPage() {
                                                             ? (isCritical('frequenceFoetale') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
                                                             : 'text-gray-900 dark:text-white'
                                                             }`}>{p.frequenceFoetale}</td>
+                                                        <td className={`py-3 text-sm font-medium ${hasAlert('frequenceCardiaqueMere')
+                                                            ? (isCritical('frequenceCardiaqueMere') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                            : 'text-gray-900 dark:text-white'
+                                                            }`}>{p.frequenceCardiaqueMere}</td>
                                                         <td className={`py-3 text-sm font-medium ${hasAlert('glycemie')
                                                             ? (isCritical('glycemie') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
                                                             : 'text-gray-900 dark:text-white'
@@ -1082,14 +1350,16 @@ export default function PatientDetailPage() {
                                                             {p.diagnostic ? (
                                                                 <button
                                                                     onClick={() => setSelectedDiagnostic(p.diagnostic!)}
-                                                                    className="flex items-center text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 transition-colors"
-                                                                    title={`Diagnostic par ${p.diagnostic.medecinNom || 'médecin'}`}
+                                                                    className={`flex items-center px-2 py-1 rounded-lg text-xs font-bold transition-all ${p.diagnostic.niveauUrgence === 'CRITIQUE' ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400' :
+                                                                        p.diagnostic.niveauUrgence === 'URGENT' ? 'bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-400' :
+                                                                            'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
+                                                                        }`}
                                                                 >
-                                                                    <FileText className="w-4 h-4 mr-1" />
-                                                                    <span className="hidden md:inline">Voir</span>
+                                                                    <FileText className="w-3.5 h-3.5 mr-1" />
+                                                                    {p.diagnostic.niveauUrgence || 'Normal'}
                                                                 </button>
                                                             ) : p.statut === 'archive' ? (
-                                                                <span className="text-gray-400 text-xs italic">Archivé (obsolète)</span>
+                                                                <span className="text-gray-400 text-xs italic">Archivé</span>
                                                             ) : (
                                                                 <span className="text-orange-500 text-xs font-medium">En attente</span>
                                                             )}
@@ -1138,6 +1408,7 @@ export default function PatientDetailPage() {
                                             <th className="pb-3 font-semibold">Sys.</th>
                                             <th className="pb-3 font-semibold">Dia.</th>
                                             <th className="pb-3 font-semibold">FCF</th>
+                                            <th className="pb-3 font-semibold text-pink-600 dark:text-pink-400">FCM</th>
                                             <th className="pb-3 font-semibold">Glyc.</th>
                                             <th className="pb-3 font-semibold">SpO₂</th>
                                             <th className="pb-3 font-semibold">DDR</th>
@@ -1174,6 +1445,10 @@ export default function PatientDetailPage() {
                                                         ? (isCritical('frequenceFoetale') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
                                                         : 'text-gray-900 dark:text-white'
                                                         }`}>{p.frequenceFoetale} bpm</td>
+                                                    <td className={`py-3 text-sm font-medium ${hasAlert('frequenceCardiaqueMere')
+                                                        ? (isCritical('frequenceCardiaqueMere') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
+                                                        : 'text-gray-900 dark:text-white'
+                                                        }`}>{p.frequenceCardiaqueMere} bpm</td>
                                                     <td className={`py-3 text-sm font-medium ${hasAlert('glycemie')
                                                         ? (isCritical('glycemie') ? 'text-red-600 dark:text-red-400' : 'text-orange-500 dark:text-orange-400')
                                                         : 'text-gray-900 dark:text-white'
@@ -1191,10 +1466,13 @@ export default function PatientDetailPage() {
                                                         {p.diagnostic ? (
                                                             <button
                                                                 onClick={() => setSelectedDiagnostic(p.diagnostic!)}
-                                                                className="p-1 text-green-600 hover:bg-green-50 rounded dark:text-green-400 dark:hover:bg-green-900/20 transition-colors"
-                                                                title={`Par Dr. ${p.diagnostic.medecinNom || 'médecin'}`}
+                                                                className={`flex items-center px-2 py-1 rounded-lg text-xs font-bold transition-all ${p.diagnostic.niveauUrgence === 'CRITIQUE' ? 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400' :
+                                                                    p.diagnostic.niveauUrgence === 'URGENT' ? 'bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-400' :
+                                                                        'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
+                                                                    }`}
                                                             >
-                                                                <FileText className="w-4 h-4" />
+                                                                <FileText className="w-3.5 h-3.5 mr-1" />
+                                                                {p.diagnostic.niveauUrgence || 'Normal'}
                                                             </button>
                                                         ) : p.statut === 'archive' ? (
                                                             <span className="text-gray-400 text-xs italic">Archivé</span>
@@ -1268,31 +1546,41 @@ export default function PatientDetailPage() {
                                     <X className="w-6 h-6" />
                                 </button>
                             </div>
-
-                            <div className="p-6">
+                            <div className="p-8">
                                 <div className="mb-6">
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
-                                        Médecin Responsable
-                                    </p>
-                                    <div className="flex items-center space-x-3">
-                                        <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900/30 rounded-full flex items-center justify-center">
-                                            <User className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+                                    <h4 className="text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">Médecin</h4>
+                                    <div className="flex items-center">
+                                        <div className="w-10 h-10 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center mr-3">
+                                            <Activity className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                                         </div>
-                                        <span className="text-lg font-medium text-gray-900 dark:text-white">
-                                            {selectedDiagnostic.medecinNom || "Médecin non spécifié"}
-                                        </span>
+                                        <div>
+                                            <p className="font-bold text-gray-900 dark:text-white">Dr. {selectedDiagnostic.medecinNom || 'Inconnu'}</p>
+                                            <p className="text-sm text-gray-500">Gynécologue-Obstétricien</p>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="bg-gray-50 dark:bg-gray-700/30 rounded-xl p-4 border border-gray-100 dark:border-gray-700">
-                                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">
-                                        Observations et Recommandations
-                                    </p>
-                                    <p className="text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
-                                        {selectedDiagnostic.contenu}
-                                    </p>
-                                </div>
+                                {selectedDiagnostic.niveauUrgence && (
+                                    <div className="mb-6">
+                                        <h4 className="text-xs uppercase tracking-wider font-bold text-gray-400 mb-2">Niveau de Gravité</h4>
+                                        <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-bold ${selectedDiagnostic.niveauUrgence === 'CRITIQUE' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
+                                            selectedDiagnostic.niveauUrgence === 'URGENT' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' :
+                                                'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                                            }`}>
+                                            {selectedDiagnostic.niveauUrgence === 'CRITIQUE' ? <Zap className="w-4 h-4 mr-1.5" /> :
+                                                selectedDiagnostic.niveauUrgence === 'URGENT' ? <AlertTriangle className="w-4 h-4 mr-1.5" /> :
+                                                    <CheckCircle className="w-4 h-4 mr-1.5" />}
+                                            {selectedDiagnostic.niveauUrgence}
+                                        </div>
+                                    </div>
+                                )}
 
+                                <div className="mb-6">
+                                    <h4 className="text-xs uppercase tracking-wider font-bold text-gray-400 mb-3">Diagnostic & Observations</h4>
+                                    <div className="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-2xl border border-gray-100 dark:border-gray-600 text-gray-700 dark:text-gray-200 leading-relaxed italic">
+                                        &quot;{selectedDiagnostic.contenu}&quot;
+                                    </div>
+                                </div>
                                 <div className="mt-6 flex justify-end">
                                     <button
                                         onClick={() => setSelectedDiagnostic(null)}
@@ -1306,6 +1594,44 @@ export default function PatientDetailPage() {
                     </div>
                 )
             }
+            {/* Lock Renewal Modal */}
+            {showLockRenewalModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+                    <div className="bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in duration-300 border border-amber-200 dark:border-amber-900/50">
+                        <div className="p-8 text-center">
+                            <div className="w-20 h-20 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Clock className="w-10 h-10 text-amber-600 dark:text-amber-400 animate-pulse" />
+                            </div>
+                            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
+                                Temps de consultation limité
+                            </h3>
+                            <p className="text-gray-600 dark:text-gray-400 mb-6">
+                                {timeRemaining && timeRemaining > 0
+                                    ? `Il vous reste environ ${Math.floor(timeRemaining / 60)} min ${timeRemaining % 60} s. Souhaitez-vous prolonger votre session sur ce dossier ?`
+                                    : "Votre temps de consultation est écoulé. Si personne n'a repris le dossier, vous pouvez prolonger votre session."
+                                }
+                            </p>
+
+                            <div className="flex flex-col gap-3">
+                                <button
+                                    onClick={handleRenewLock}
+                                    className="w-full py-4 bg-primary-600 text-white font-bold rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-600/20 flex items-center justify-center transform hover:scale-[1.02] active:scale-95"
+                                >
+                                    <Zap className="w-5 h-5 mr-2" />
+                                    Continuer la consultation
+                                </button>
+                                <button
+                                    onClick={handleExitLock}
+                                    className="w-full py-4 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-bold rounded-2xl hover:bg-gray-200 dark:hover:bg-gray-600 transition-all flex items-center justify-center"
+                                >
+                                    <X className="w-5 h-5 mr-2" />
+                                    Sortir et libérer le dossier
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div >
     );
 }

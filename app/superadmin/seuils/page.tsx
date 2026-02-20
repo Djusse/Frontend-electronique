@@ -218,6 +218,36 @@ export default function SeuilsPage() {
                         </div>
                     </div>
 
+                    {/* Fréquence Cardiaque Mère */}
+                    <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-700 transition-all hover:shadow-2xl group">
+                        <div className="flex items-center space-x-4 mb-6">
+                            <div className="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <Activity className="w-7 h-7 text-rose-600 dark:text-rose-400" />
+                            </div>
+                            <h3 className="text-xl font-bold text-gray-900 dark:text-white">Fréq. Maternelle</h3>
+                        </div>
+                        <div className="space-y-6">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2 underline decoration-rose-500/30">Seuil Minimal (bpm)</label>
+                                <input
+                                    type="number"
+                                    value={thresholds.frequenceCardiaqueMereMin}
+                                    onChange={(e) => setThresholds({ ...thresholds, frequenceCardiaqueMereMin: parseInt(e.target.value) })}
+                                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-gray-900 dark:text-white font-mono text-lg"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2 underline decoration-rose-500/30">Seuil Maximal (bpm)</label>
+                                <input
+                                    type="number"
+                                    value={thresholds.frequenceCardiaqueMereMax}
+                                    onChange={(e) => setThresholds({ ...thresholds, frequenceCardiaqueMereMax: parseInt(e.target.value) })}
+                                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none text-gray-900 dark:text-white font-mono text-lg"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Tension Artérielle */}
                     <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-xl border border-gray-100 dark:border-gray-700 transition-all hover:shadow-2xl group">
                         <div className="flex items-center space-x-4 mb-6">

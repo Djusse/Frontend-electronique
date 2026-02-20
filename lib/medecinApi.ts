@@ -38,6 +38,7 @@ export interface ParametresApiResponse {
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
     frequenceFoetale: number;
+    frequenceCardiaqueMere: number;
     glycemie: number;
     saturationOxygene?: number;
     dateDernieresRegles?: string;
@@ -46,6 +47,7 @@ export interface ParametresApiResponse {
     verrouilleParMedecinId?: number;
     verrouilleParMedecinNom?: string;
     verrouilleAt?: string;
+    lockTimeoutMinutes?: number;
     statut?: 'en_attente' | 'diagnostique' | 'archive';
     dispositifId?: number;
     dispositif?: {
@@ -105,6 +107,7 @@ function mapParametresFromApi(data: ParametresApiResponse): Parametres {
         pressionArterielleSystolique: data.pressionArterielleSystolique,
         pressionArterielleDiastolique: data.pressionArterielleDiastolique,
         frequenceFoetale: data.frequenceFoetale,
+        frequenceCardiaqueMere: data.frequenceCardiaqueMere,
         glycemie: data.glycemie,
         saturationOxygene: data.saturationOxygene,
         dateDernieresRegles: data.dateDernieresRegles,
@@ -113,6 +116,7 @@ function mapParametresFromApi(data: ParametresApiResponse): Parametres {
         verrouilleParMedecinId: data.verrouilleParMedecinId,
         verrouilleParMedecinNom: data.verrouilleParMedecinNom,
         verrouilleAt: data.verrouilleAt,
+        lockTimeoutMinutes: data.lockTimeoutMinutes,
         statut: data.statut,
         identifiantPatient: data.identifiantPatient,
         agePatient: data.agePatient,
@@ -197,6 +201,7 @@ export const patientsApi = {
                 pressionArterielleSystolique: p.pressionArterielleSystolique,
                 pressionArterielleDiastolique: p.pressionArterielleDiastolique,
                 frequenceFoetale: p.frequenceFoetale,
+                frequenceCardiaqueMere: p.frequenceCardiaqueMere,
                 glycemie: p.glycemie,
                 dateMesure: p.dateDerniereMesure,
                 semaineGrossesse: p.semaineGrossesse,
@@ -260,6 +265,7 @@ export const patientsApi = {
                 pressionArterielleSystolique: p.pressionArterielleSystolique,
                 pressionArterielleDiastolique: p.pressionArterielleDiastolique,
                 frequenceFoetale: p.frequenceFoetale,
+                frequenceCardiaqueMere: p.frequenceCardiaqueMere,
                 glycemie: p.glycemie,
                 dateMesure: p.dateDerniereMesure,
                 semaineGrossesse: p.semaineGrossesse,
@@ -321,6 +327,7 @@ export interface DiagnosticApiRequest {
     contenu: string;
     medecinId: number;
     parametresId: number;
+    niveauUrgence?: string;
 }
 
 export interface DiagnosticApiResponse {
@@ -393,6 +400,7 @@ export interface AIPredictionRequest {
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
     frequenceFoetale: number;
+    frequenceCardiaqueMere: number;
     glycemie: number;
     includeExplanation?: boolean;
 }
@@ -447,6 +455,7 @@ export interface FeedbackIARequest {
     pressionSystolique: number;
     pressionDiastolique: number;
     frequenceFoetale: number;
+    frequenceCardiaqueMere: number;
     glycemie?: number;
     classePredite: string;
     scoreConfiance: number;
@@ -480,6 +489,12 @@ export const feedbackIAApi = {
 
     getByMedecin: async (medecinId: number): Promise<FeedbackIAResponse[]> => {
         return fetchApi<FeedbackIAResponse[]>(`/feedback-ia/medecin/${medecinId}`);
+    },
+
+    exportCsv: async (): Promise<Blob> => {
+        const response = await fetch(`${API_URL}/feedback-ia/export-csv`);
+        if (!response.ok) throw new Error('Erreur lors de l\'export CSV');
+        return response.blob();
     }
 };
 
@@ -501,5 +516,11 @@ export const parametresLockApi = {
 
     checkLockStatus: async (parametresId: number, medecinId: number): Promise<boolean> => {
         return fetchApi<boolean>(`/parametres/${parametresId}/lock-status?medecinId=${medecinId}`);
+    },
+
+    renewLock: async (parametresId: number, medecinId: number): Promise<ParametresApiResponse> => {
+        return fetchApi<ParametresApiResponse>(`/parametres/${parametresId}/lock-renew?medecinId=${medecinId}`, {
+            method: 'POST'
+        });
     }
 };

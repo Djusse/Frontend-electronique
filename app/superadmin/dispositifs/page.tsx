@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { SuperAdminSidebar } from '@/components/SuperAdminSidebar';
 import { useToast } from '@/lib/ToastContext';
@@ -18,6 +18,8 @@ export default function DispositifsPage() {
     const { user, isAuthenticated } = useAuth();
     const { showToast } = useToast();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const createParam = searchParams.get('create');
     const [dispositifs, setDispositifs] = useState<Dispositif[]>([]);
     const [infirmiers, setInfirmiers] = useState<Infirmier[]>([]);
     const [loading, setLoading] = useState(true);
@@ -115,6 +117,12 @@ export default function DispositifsPage() {
         }
         fetchData();
     }, [isAuthenticated, user, router]);
+
+    useEffect(() => {
+        if (createParam === 'true' && !loading) {
+            setShowAddModal(true);
+        }
+    }, [createParam, loading]);
 
     const fetchData = async () => {
         try {

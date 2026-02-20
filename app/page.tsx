@@ -16,7 +16,7 @@ const animatedBenefits = [
     "Sans internet",
     "Sans électricité",
     "Très grande portée",
-    "IA explicable",
+    "Assistant IA",
     "Détection précoce",
     "Alertes SMS",
     "Simple à utiliser"
@@ -89,7 +89,7 @@ export default function HomePage() {
                                 />
                                 <CrystalBadge
                                     icon={Brain}
-                                    text="IA Explicable"
+                                    text="Assistant IA"
                                     iconColorClass="text-purple-600 dark:text-purple-400"
                                 />
                                 <CrystalBadge
@@ -176,7 +176,7 @@ export default function HomePage() {
                                 </div>
                                 <div>
                                     <div className="text-3xl font-black tracking-tight text-pink-600 dark:text-pink-400 font-display">
-                                        <AnimatedCounter end={8} duration={800} />
+                                        <AnimatedCounter end={10} duration={1000} />
                                     </div>
                                     <div className="text-[11px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 font-bold mt-1">Paramètres</div>
                                 </div>
@@ -295,7 +295,7 @@ export default function HomePage() {
                                         { text: "Transmission via LoRaWAN sans internet", icon: Radio },
                                         { text: "Collecte automatique des paramètres vitaux", icon: Activity },
                                         { text: "Diagnostic médical à distance par IA", icon: Brain },
-                                        { text: "Consultation interactive envoyée par SMS", icon: Smartphone }
+                                        { text: "Envoi du diagnostic par le médecin via SMS", icon: Smartphone }
                                     ].map((item, i) => (
                                         <div key={i} className="flex items-center p-4 rounded-2xl bg-white/50 dark:bg-black/20 backdrop-blur-sm border border-white/50 dark:border-white/5 transition-all hover:translate-x-2">
                                             <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center mr-4 flex-shrink-0 shadow-sm">
@@ -361,8 +361,8 @@ export default function HomePage() {
                                     <Brain className="w-7 h-7 text-white" />
                                 </div>
                                 <div className="text-2xl font-bold text-gray-300 dark:text-gray-600 mb-2">3</div>
-                                <h3 className="text-md font-bold text-gray-900 dark:text-white mb-2">IA Diagnostic</h3>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Analyse par intelligence artificielle</p>
+                                <h3 className="text-md font-bold text-gray-900 dark:text-white mb-2">Diagnostics du médecin assisté par IA</h3>
+                                <p className="text-xs text-gray-600 dark:text-gray-400">Aide à la décision clinique et analyse des risques</p>
                             </div>
                         </ScrollAnimation>
 
@@ -385,8 +385,8 @@ export default function HomePage() {
                                     <Smartphone className="w-7 h-7 text-white" />
                                 </div>
                                 <div className="text-2xl font-bold text-gray-300 dark:text-gray-600 mb-2">5</div>
-                                <h3 className="text-md font-bold text-gray-900 dark:text-white mb-2">Notification</h3>
-                                <p className="text-xs text-gray-600 dark:text-gray-400">Consultation par SMS</p>
+                                <h3 className="text-md font-bold text-gray-900 dark:text-white mb-2">Envoi du Diagnostic</h3>
+                                <p className="text-xs text-gray-600 dark:text-gray-400">Le médecin transmet le diagnostic final par SMS</p>
                             </div>
                         </ScrollAnimation>
                     </div>
@@ -419,7 +419,7 @@ export default function HomePage() {
                         <ScrollAnimation direction="up" delay={100}>
                             <div className="bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-900/20 dark:to-purple-800/10 rounded-2xl p-6 border border-purple-100 dark:border-purple-800/30 hover:shadow-lg transition-all h-full">
                                 <Brain className="w-10 h-10 text-purple-600 dark:text-purple-400 mb-4" />
-                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">IA Explicable</h3>
+                                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Assistant IA</h3>
                                 <p className="text-sm text-gray-600 dark:text-gray-400">Diagnostic assisté par intelligence artificielle avec explications claires</p>
                             </div>
                         </ScrollAnimation>
@@ -496,7 +496,7 @@ export default function HomePage() {
                                         <span className="text-sm font-semibold text-purple-600 dark:text-purple-400">15 km+</span>
                                     </div>
                                     <div className="flex items-center justify-between p-4 bg-pink-100 dark:bg-pink-900/20 rounded-xl border border-pink-200 dark:border-pink-800/20">
-                                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Notification</span>
+                                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Diagnostic</span>
                                         <span className="text-sm font-semibold text-pink-700 dark:text-pink-400">SMS</span>
                                     </div>
                                 </div>
@@ -508,62 +508,76 @@ export default function HomePage() {
                             <div className="space-y-6">
                                 <div className="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg border border-gray-100 dark:border-gray-700">
                                     <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Données Collectées pour le Diagnostic IA</h4>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">8 paramètres analysés par notre modèle CNN</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">10 paramètres analysés par notre modèle</p>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="flex items-center gap-2 p-2 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
                                             <Users className="w-4 h-4 text-purple-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Âge maternel</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">18-45 ans</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">15-50 ans</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
                                             <Activity className="w-4 h-4 text-green-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Poids</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">50-90 kg</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">40-150 kg</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
                                             <Sparkles className="w-4 h-4 text-orange-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Température</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">36.5-37.5 °C</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">35-41 °C</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                                             <Activity className="w-4 h-4 text-blue-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">PA Systolique</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">90-140 mmHg</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">70-200 mmHg</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
                                             <Activity className="w-4 h-4 text-indigo-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">PA Diastolique</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">60-90 mmHg</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">40-130 mmHg</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-pink-50 dark:bg-pink-900/20 rounded-lg">
                                             <Heart className="w-4 h-4 text-pink-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fréq. Fœtale</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">110-160 bpm</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">80-200 bpm</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
                                             <Activity className="w-4 h-4 text-yellow-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Glycémie</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">4.0-7.0 mmol/L</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">2.0-15.0 mmol/L</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 p-2 bg-cyan-50 dark:bg-cyan-900/20 rounded-lg">
                                             <TrendingUp className="w-4 h-4 text-cyan-500" />
                                             <div>
                                                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Taille</span>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">140-200 cm</p>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">120-210 cm</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 p-2 bg-rose-50 dark:bg-rose-900/20 rounded-lg">
+                                            <Heart className="w-4 h-4 text-rose-500" />
+                                            <div>
+                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Fréq. Mère</span>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">40-200 bpm</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-2 p-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg">
+                                            <Activity className="w-4 h-4 text-teal-500" />
+                                            <div>
+                                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">SpO₂</span>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400">70-100 %</p>
                                             </div>
                                         </div>
                                     </div>
@@ -586,7 +600,7 @@ export default function HomePage() {
                                         </li>
                                         <li className="flex items-center gap-2">
                                             <span className="w-2 h-2 bg-primary-500 rounded-full"></span>
-                                            Alertes SMS en cas d&apos;urgence
+                                            diagnostics SMS
                                         </li>
                                     </ul>
                                 </div>
@@ -604,7 +618,7 @@ export default function HomePage() {
                             <div className="inline-flex items-center space-x-2 px-4 py-2 bg-purple-100 dark:bg-purple-900/30 rounded-full mb-6">
                                 <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
                                 <span className="text-sm font-semibold text-purple-700 dark:text-purple-300">
-                                    Intelligence Artificielle Explicable
+                                    Assistant Diagnostic IA
                                 </span>
                             </div>
                             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
@@ -843,7 +857,7 @@ export default function HomePage() {
                                 />
                             </div>
                             <p className="text-gray-400 text-sm max-w-md">
-                                Dispositif IoT LoRaWAN avec IA explicable pour le diagnostic à distance des femmes enceintes
+                                Dispositif IoT LoRaWAN avec Assistant IA pour le diagnostic à distance des femmes enceintes
                                 dans les zones sans couverture internet.
                             </p>
                         </div>
@@ -852,7 +866,7 @@ export default function HomePage() {
                             <ul className="space-y-2 text-sm text-gray-400">
                                 <li><Link href="#solution" className="hover:text-white transition-colors">Notre Solution</Link></li>
                                 <li><Link href="#technologie" className="hover:text-white transition-colors">Technologie</Link></li>
-                                <li><Link href="#ia" className="hover:text-white transition-colors">IA Explicable</Link></li>
+                                <li><Link href="#ia" className="hover:text-white transition-colors">Assistant IA</Link></li>
                                 <li><Link href="#contact" className="hover:text-white transition-colors">Contact</Link></li>
                                 <li><Link href="/login" className="hover:text-white transition-colors">Connexion</Link></li>
                             </ul>

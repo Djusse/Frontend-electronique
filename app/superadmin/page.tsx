@@ -7,10 +7,12 @@ import { SuperAdminSidebar } from '@/components/SuperAdminSidebar';
 import { medecinsApi, dispositifsApi, infirmiersApi, statistiquesApi, DashboardStats } from '@/lib/adminApi';
 import { diagnosticApi } from '@/lib/medecinApi';
 import { Medecin, Dispositif } from '@/lib/mockData';
+import Link from 'next/link';
 import {
     Users, Activity, FileText, Settings, LogOut,
     MoreVertical, Search, Bell, Menu, X, Shield, Clock,
-    Loader2, CheckCircle, TrendingUp, Heart, AlertTriangle
+    Loader2, CheckCircle, TrendingUp, Heart, AlertTriangle,
+    UserPlus, PlusCircle, Zap
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -113,23 +115,15 @@ export default function SuperAdminDashboard() {
                 </div>
 
                 {/* Stats Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-700">
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Dispositifs Actifs</p>
-                                <div className="flex items-baseline space-x-2">
+                                <div className="flex items-baseline space-x-1">
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">{stats.dispositifsActifs}</p>
-                                    <div className="flex flex-col">
-                                        <span className="text-xs text-blue-500 font-medium whitespace-nowrap">
-                                            {stats.dispositifsEnAttente} en attente
-                                        </span>
-                                        <span className="text-xs text-orange-500 font-medium whitespace-nowrap">
-                                            {stats.dispositifsNonAttribue} non attribué
-                                        </span>
-                                    </div>
+                                    <p className="text-lg text-gray-400 font-medium whitespace-nowrap">/ {stats.totalDispositifs}</p>
                                 </div>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">sur {stats.totalDispositifs} total</p>
                             </div>
                             <div className="w-14 h-14 bg-blue-100 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
                                 <Activity className="w-7 h-7 text-blue-600 dark:text-blue-400" />
@@ -141,13 +135,10 @@ export default function SuperAdminDashboard() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Médecins Actifs</p>
-                                <div className="flex items-baseline space-x-2">
+                                <div className="flex items-baseline space-x-1">
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">{stats.medecinsActifs}</p>
-                                    <span className="text-xs text-yellow-500 font-medium">
-                                        {stats.medecinsSuspendus} suspendus
-                                    </span>
+                                    <p className="text-lg text-gray-400 font-medium whitespace-nowrap">/ {stats.totalMedecins}</p>
                                 </div>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">sur {stats.totalMedecins} total</p>
                             </div>
                             <div className="w-14 h-14 bg-purple-100 dark:bg-purple-900/30 rounded-2xl flex items-center justify-center">
                                 <Users className="w-7 h-7 text-purple-600 dark:text-purple-400" />
@@ -159,33 +150,20 @@ export default function SuperAdminDashboard() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">Infirmiers Actifs</p>
-                                <div className="flex items-baseline space-x-2">
+                                <div className="flex items-baseline space-x-1">
                                     <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">{stats.infirmiersActifs}</p>
+                                    <p className="text-lg text-gray-400 font-medium whitespace-nowrap">/ {stats.totalInfirmiers}</p>
                                 </div>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">sur {stats.totalInfirmiers} total</p>
                             </div>
                             <div className="w-14 h-14 bg-teal-100 dark:bg-teal-900/30 rounded-2xl flex items-center justify-center">
                                 <Heart className="w-7 h-7 text-teal-600 dark:text-teal-400" />
                             </div>
                         </div>
                     </div>
-
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-lg border border-gray-100 dark:border-gray-700">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-gray-500 dark:text-gray-400">Temps Moyen</p>
-                                <p className="text-3xl font-bold text-gray-900 dark:text-white mt-1">{avgTime}</p>
-                                <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">Traitement</p>
-                            </div>
-                            <div className="w-14 h-14 bg-orange-100 dark:bg-orange-900/30 rounded-2xl flex items-center justify-center">
-                                <Clock className="w-7 h-7 text-orange-600 dark:text-orange-400" />
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 {/* Performance Cards */}
-                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="grid md:grid-cols-3 gap-6 mb-8">
                     <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white">
                         <div className="flex items-center space-x-3 mb-4">
                             <CheckCircle className="w-6 h-6" />
@@ -218,88 +196,49 @@ export default function SuperAdminDashboard() {
                         <p className="text-4xl font-bold">{stats.totalDiagnostics}</p>
                         <p className="text-purple-100 text-sm mt-4">Tous les diagnostics</p>
                     </div>
-
-                    <div className="bg-gradient-to-br from-red-500 to-orange-500 rounded-2xl p-6 text-white">
-                        <div className="flex items-center space-x-3 mb-4">
-                            <AlertTriangle className="w-6 h-6" />
-                            <h3 className="font-semibold">Paramètres en Attente</h3>
-                        </div>
-                        <p className="text-4xl font-bold">{stats.parametresEnAttente}</p>
-                        <div className="mt-4 h-2 bg-red-400/30 rounded-full">
-                            <div className="h-full bg-white rounded-full" style={{ width: `${stats.totalParametres > 0 ? ((stats.totalParametres - stats.parametresEnAttente) / stats.totalParametres) * 100 : 0}%` }}></div>
-                        </div>
-                        <p className="text-red-100 text-sm mt-2">sur {stats.totalParametres} total</p>
-                    </div>
                 </div>
 
-                <div className="grid lg:grid-cols-2 gap-8">
-                    {/* Médecins actifs */}
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Médecins</h2>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">{medecins.length} médecins enregistrés</p>
+                {/* Actions Rapides */}
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-6 flex items-center">
+                    <Zap className="w-5 h-5 mr-2 text-yellow-500" />
+                    Actions Rapides
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <Link href="/superadmin/administrateurs?create=true" className="group p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:border-primary-500 transition-all">
+                        <div className="flex items-center space-x-4">
+                            <div className="w-12 h-12 bg-primary-100 dark:bg-primary-900/30 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <UserPlus className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-900 dark:text-white">Créer un Admin</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Gestion des accès districts</p>
+                            </div>
                         </div>
-                        <div className="divide-y divide-gray-100 dark:divide-gray-700">
-                            {medecins.length === 0 ? (
-                                <div className="p-6 text-center text-gray-500 dark:text-gray-400">
-                                    Aucun médecin enregistré
-                                </div>
-                            ) : (
-                                medecins.slice(0, 5).map((medecin: Medecin) => (
-                                    <div key={medecin.id} className="p-4 flex items-center justify-between">
-                                        <div className="flex items-center space-x-3">
-                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${medecin.statut === 'actif'
-                                                ? 'bg-gradient-to-br from-green-500 to-green-600'
-                                                : 'bg-gray-400'
-                                                }`}>
-                                                {medecin.prenom?.[0] || ''}{medecin.nom?.[0] || ''}
-                                            </div>
-                                            <div>
-                                                <p className="font-medium text-gray-900 dark:text-white">
-                                                    Dr. {medecin.prenom} {medecin.nom}
-                                                </p>
-                                                <p className="text-xs text-gray-500 dark:text-gray-400">{medecin.specialite}</p>
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${medecin.statut === 'actif'
-                                                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                                                : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'
-                                                }`}>
-                                                {medecin.statut}
-                                            </span>
-                                        </div>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </div>
+                    </Link>
 
-                    {/* Statistiques Globales */}
-                    <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700">
-                        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-                            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Statistiques Globales</h2>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">Récapitulatif du système</p>
-                        </div>
-                        <div className="p-6 space-y-4">
-                            <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-xl">
-                                <span className="text-gray-700 dark:text-gray-300">Infirmiers actifs</span>
-                                <span className="font-bold text-gray-900 dark:text-white">{stats.infirmiersActifs} / {stats.totalInfirmiers}</span>
+                    <Link href="/superadmin/dispositifs?create=true" className="group p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:border-blue-500 transition-all">
+                        <div className="flex items-center space-x-4">
+                            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <PlusCircle className="w-6 h-6 text-blue-600 dark:text-blue-400" />
                             </div>
-                            <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded-xl">
-                                <span className="text-gray-700 dark:text-gray-300">Dispositifs actifs</span>
-                                <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsActifs} / {stats.totalDispositifs}</span>
-                            </div>
-                            <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-xl">
-                                <span className="text-gray-700 dark:text-gray-300">Dispositifs non attribués</span>
-                                <span className="font-bold text-gray-900 dark:text-white">{stats.dispositifsNonAttribue}</span>
-                            </div>
-                            <div className="flex items-center justify-between p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl">
-                                <span className="text-gray-700 dark:text-gray-300">Médecins actifs</span>
-                                <span className="font-bold text-gray-900 dark:text-white">{stats.medecinsActifs} / {stats.totalMedecins}</span>
+                            <div>
+                                <h3 className="font-bold text-gray-900 dark:text-white">Créer un Dispositif</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Ajouter du matériel au parc</p>
                             </div>
                         </div>
-                    </div>
+                    </Link>
+
+                    <Link href="/superadmin/seuils" className="group p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:border-orange-500 transition-all">
+                        <div className="flex items-center space-x-4">
+                            <div className="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                                <Settings className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-gray-900 dark:text-white">Seuils d&apos;Alerte</h3>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">Paramétrer les limites IA</p>
+                            </div>
+                        </div>
+                    </Link>
                 </div>
             </main>
         </div>

@@ -77,12 +77,13 @@ export default function DiagnosticIADetailPage() {
         }
     };
 
-    const handleRating = async (rating: number) => {
+    const handleRating = async (rating: number, comment?: string) => {
         if (!diagnostic) return;
 
         try {
             await axios.put(`${API_BASE_URL}/diagnostics-ia/${diagnostic.id}/rate`, {
                 noteIa: rating,
+                commentaireMedecin: comment,
                 medecinId: 1, // TODO: Récupérer l'ID du médecin connecté
             });
 

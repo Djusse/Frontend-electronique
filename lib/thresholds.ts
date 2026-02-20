@@ -4,6 +4,8 @@ export interface Thresholds {
     temperatureMax: number;
     frequenceFoetaleMin: number;
     frequenceFoetaleMax: number;
+    frequenceCardiaqueMereMin: number;
+    frequenceCardiaqueMereMax: number;
     pressionSystoliqueMax: number;
     pressionDiastoliqueMax: number;
     glycemieMax: number;
@@ -15,6 +17,8 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
     temperatureMax: 38.5,
     frequenceFoetaleMin: 110,
     frequenceFoetaleMax: 160,
+    frequenceCardiaqueMereMin: 60,
+    frequenceCardiaqueMereMax: 100,
     pressionSystoliqueMax: 140,
     pressionDiastoliqueMax: 90,
     glycemieMax: 7.0,
@@ -54,6 +58,15 @@ export const calculateAlerts = (params: any, thresholds: Thresholds = DEFAULT_TH
         alerts.push({ type: 'warning', message: 'Fréquence fœtale basse', field: 'frequenceFoetale' });
     } else if (params.frequenceFoetale > thresholds.frequenceFoetaleMax) {
         alerts.push({ type: 'danger', message: 'Fréquence fœtale élevée', field: 'frequenceFoetale' });
+    }
+
+    // Fréquence Cardiaque Mère
+    if (params.frequenceCardiaqueMere) {
+        if (params.frequenceCardiaqueMere < thresholds.frequenceCardiaqueMereMin) {
+            alerts.push({ type: 'warning', message: 'Fréquence cardiaque mère basse', field: 'frequenceCardiaqueMere' });
+        } else if (params.frequenceCardiaqueMere > thresholds.frequenceCardiaqueMereMax) {
+            alerts.push({ type: 'danger', message: 'Fréquence cardiaque mère élevée', field: 'frequenceCardiaqueMere' });
+        }
     }
 
     // Glycémie

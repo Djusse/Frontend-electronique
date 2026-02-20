@@ -42,9 +42,12 @@ export default function MedecinDashboard() {
             fetchStats();
         });
 
-        eventSource.addEventListener('LOCK_UPDATE', (event) => {
-            console.log('Mise à jour du verrouillage reçu');
-            // On rafraîchit sans forcément mettre loading=true pour éviter le scintillement
+        eventSource.addEventListener('LOCK_UPDATE', () => {
+            fetchPatients(true);
+        });
+
+        eventSource.addEventListener('LOCK_RELEASED', () => {
+            // Un dossier vient d'être libéré automatiquement → rafraîchir la liste
             fetchPatients(true);
         });
 
@@ -246,7 +249,17 @@ export default function MedecinDashboard() {
                             {patients.map((patient) => {
                                 const alertCount = getPatientAlertCount(patient);
                                 const latestParams = getLatestParams(patient);
-                                const isLocked = latestParams?.verrouilleParMedecinId != null && latestParams.verrouilleParMedecinId !== user?.id;
+                                // Un dossier n'est verrouillé QUE si :
+                                //   1. Un autre médecin est enregistré comme détenteur, ET
+                                //   2. Le verrou n'a pas encore expiré côté client
+                                const isLockExpiredClientSide = (() => {
+                                    if (!latestParams?.verrouilleAt) return true;
+                                    const timeoutMs = (latestParams.lockTimeoutMinutes ?? 30) * 60 * 1000;
+                                    return Date.now() > new Date(latestParams.verrouilleAt).getTime() + timeoutMs;
+                                })();
+                                const isLocked = latestParams?.verrouilleParMedecinId != null
+                                    && latestParams.verrouilleParMedecinId !== user?.id
+                                    && !isLockExpiredClientSide;
 
                                 return (
                                     <div key={patient.id} className="relative">

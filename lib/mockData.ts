@@ -85,6 +85,7 @@ export interface Parametres {
     pressionArterielleSystolique: number;
     pressionArterielleDiastolique: number;
     frequenceFoetale: number;
+    frequenceCardiaqueMere: number; // Nouveau paramètre
     dateMesure: string;
     semaineGrossesse: number;
     glycemie: number; // Nouveau paramètre IA
@@ -93,6 +94,7 @@ export interface Parametres {
     verrouilleParMedecinId?: number; // Lock field
     verrouilleParMedecinNom?: string; // Nom du médecin qui verrouille
     verrouilleAt?: string; // Lock timestamp
+    lockTimeoutMinutes?: number; // Lock timeout in minutes
     statut?: 'en_attente' | 'diagnostique' | 'archive';
     identifiantPatient?: string;
     agePatient?: number;
@@ -111,6 +113,7 @@ export interface Diagnostic {
     medecinId: number;
     medecinNom?: string;
     patientId: number;
+    niveauUrgence?: string;
 }
 
 // Mock Dispositifs
@@ -419,6 +422,7 @@ export const generatePatientHistory = (patientId: number, count: number = 10): P
             pressionArterielleSystolique: Math.floor(105 + Math.random() * (isAbnormal ? 50 : 25)),
             pressionArterielleDiastolique: Math.floor(65 + Math.random() * (isAbnormal ? 30 : 15)),
             frequenceFoetale: Math.floor(120 + Math.random() * (isAbnormal ? 50 : 30)),
+            frequenceCardiaqueMere: Math.floor(70 + Math.random() * (isAbnormal ? 40 : 20)), // 70-110 (normal) or 70-150 (abnormal)
             glycemie: parseFloat((isAbnormal ? 4.0 + Math.random() * 8.0 : 4.0 + Math.random() * 2.0).toFixed(1)), // 4-12 mmol/L (anormal) ou 4-6 mmol/L (normal)
             dateMesure: date.toISOString(),
             semaineGrossesse: Math.max(12, baseSemaine - i)

@@ -5,7 +5,8 @@ import { Star, Sparkles } from 'lucide-react';
 
 interface AIRatingStarsProps {
     currentRating?: number | null;
-    onRate: (rating: number) => Promise<void>;
+    currentComment?: string | null;
+    onRate: (rating: number, comment?: string) => Promise<void>;
     disabled?: boolean;
     size?: 'sm' | 'md' | 'lg';
 }
@@ -26,31 +27,42 @@ const SIZE_CLASSES = {
 
 export default function AIRatingStars({
     currentRating,
+    currentComment = '',
     onRate,
     disabled = false,
     size = 'md',
 }: AIRatingStarsProps) {
     const [hoveredStar, setHoveredStar] = useState<number | null>(null);
+    const [selectedRating, setSelectedRating] = useState<number | null>(currentRating || null);
+    const [comment, setComment] = useState(currentComment || '');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [justRated, setJustRated] = useState(false);
+    const [showCommentField, setShowCommentField] = useState(false);
 
-    const displayRating = hoveredStar ?? currentRating ?? 0;
+    const displayRating = hoveredStar ?? selectedRating ?? 0;
     const ratingInfo = RATING_LABELS[displayRating];
 
-    const handleRate = useCallback(async (rating: number) => {
-        if (disabled || isSubmitting) return;
+    const handleSubmit = async () => {
+        if (disabled || isSubmitting || !selectedRating) return;
 
         setIsSubmitting(true);
         try {
-            await onRate(rating);
+            await onRate(selectedRating, comment);
             setJustRated(true);
+            setShowCommentField(false);
             setTimeout(() => setJustRated(false), 2000);
         } catch (error) {
             console.error('Failed to submit rating:', error);
         } finally {
             setIsSubmitting(false);
         }
-    }, [disabled, isSubmitting, onRate]);
+    };
+
+    const handleStarClick = (rating: number) => {
+        if (disabled || isSubmitting) return;
+        setSelectedRating(rating);
+        setShowCommentField(true);
+    };
 
     return (
         <div className="relative">
@@ -94,7 +106,7 @@ export default function AIRatingStars({
                         return (
                             <button
                                 key={star}
-                                onClick={() => handleRate(star)}
+                                onClick={() => handleStarClick(star)}
                                 onMouseEnter={() => setHoveredStar(star)}
                                 onMouseLeave={() => setHoveredStar(null)}
                                 disabled={disabled || isSubmitting}
@@ -159,8 +171,36 @@ export default function AIRatingStars({
                     )}
                 </div>
 
+                {/* Commentary Field & Submit Button */}
+                {showCommentField && (
+                    <div className="mt-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <textarea
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="Un commentaire ? Pourquoi cette note ? (Optionnel)"
+                            rows={3}
+                            className="w-full px-4 py-3 bg-white/50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:ring-2 focus:ring-amber-400 outline-none transition-all resize-none placeholder:text-gray-400 dark:placeholder:text-gray-600"
+                        />
+                        <div className="flex justify-end gap-2">
+                            <button
+                                onClick={() => setShowCommentField(false)}
+                                className="px-4 py-2 text-xs font-medium text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                onClick={handleSubmit}
+                                disabled={isSubmitting}
+                                className="px-5 py-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-bold rounded-lg shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50"
+                            >
+                                {isSubmitting ? 'Envoi...' : 'Valider mon avis'}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {/* Already rated indicator */}
-                {currentRating && !hoveredStar && (
+                {currentRating && !hoveredStar && !showCommentField && (
                     <div className="mt-3 pt-3 border-t border-gray-200/50 dark:border-gray-700/50">
                         <p className="text-xs text-center text-gray-500 dark:text-gray-400">
                             ✓ Vous avez noté {currentRating}/5 — Cliquez pour modifier
@@ -170,19 +210,12 @@ export default function AIRatingStars({
 
                 {/* Success animation */}
                 {justRated && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/10 dark:bg-emerald-500/20 rounded-2xl animate-fade-in">
+                    <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/10 dark:bg-emerald-500/20 rounded-2xl animate-fade-in z-20">
                         <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold">
                             <span className="text-xl">✨</span>
                             <span>Merci pour votre évaluation !</span>
                             <span className="text-xl">✨</span>
                         </div>
-                    </div>
-                )}
-
-                {/* Loading overlay */}
-                {isSubmitting && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-gray-800/50 rounded-2xl">
-                        <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
                     </div>
                 )}
             </div>

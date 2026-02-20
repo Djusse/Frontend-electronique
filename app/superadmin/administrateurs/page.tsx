@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/AuthContext';
 import { SuperAdminSidebar } from '@/components/SuperAdminSidebar';
 import { useToast } from '@/lib/ToastContext';
@@ -22,6 +22,8 @@ export default function AdministrateursPage() {
     const [error, setError] = useState<string | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
+    const searchParams = useSearchParams();
+    const createParam = searchParams.get('create');
 
     // Add/Edit Modal
     const [showModal, setShowModal] = useState(false);
@@ -63,6 +65,12 @@ export default function AdministrateursPage() {
 
         fetchAdmins();
     }, [isAuthenticated, user, router]);
+
+    useEffect(() => {
+        if (createParam === 'true' && !loading) {
+            handleOpenAdd();
+        }
+    }, [createParam, loading]);
 
     const fetchAdmins = async () => {
         try {
