@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PhoneInput, isValidInternationalPhone } from '@/components/PhoneInput';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
 
 export default function MedecinParametresPage() {
     const { user, isAuthenticated, logout } = useAuth();

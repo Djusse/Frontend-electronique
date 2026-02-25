@@ -33,7 +33,7 @@ export default function MedecinDashboard() {
         fetchThresholds();
 
         // Configuration du Temps Réel via SSE
-        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+        const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
         const eventSource = new EventSource(`${API_URL}/sse/subscribe`);
 
         eventSource.addEventListener('NEW_PATIENT_DATA', (event) => {

@@ -1,6 +1,6 @@
 import { Patient, Parametres, Diagnostic, Dispositif } from '@/lib/mockData';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
 
 // Helper function for API calls
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {

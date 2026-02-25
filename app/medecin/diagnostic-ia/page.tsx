@@ -7,7 +7,7 @@ import { DiagnosticIA } from '@/types/diagnostic-ia';
 import DiagnosticIACard from '@/components/DiagnosticIACard';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
 
 export default function DiagnosticsIAListPage() {
     const router = useRouter();
@@ -82,8 +82,8 @@ export default function DiagnosticsIAListPage() {
                         <button
                             onClick={() => setFilter('all')}
                             className={`px-4 py-2 rounded-lg font-medium transition-colors ${filter === 'all'
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-white text-gray-700 hover:bg-gray-100'
                                 }`}
                         >
                             Tous
@@ -91,8 +91,8 @@ export default function DiagnosticsIAListPage() {
                         <button
                             onClick={() => setFilter('pending')}
                             className={`px-4 py-2 rounded-lg font-medium transition-colors ${filter === 'pending'
-                                    ? 'bg-yellow-600 text-white'
-                                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                                ? 'bg-yellow-600 text-white'
+                                : 'bg-white text-gray-700 hover:bg-gray-100'
                                 }`}
                         >
                             En attente
@@ -100,8 +100,8 @@ export default function DiagnosticsIAListPage() {
                         <button
                             onClick={() => setFilter('validated')}
                             className={`px-4 py-2 rounded-lg font-medium transition-colors ${filter === 'validated'
-                                    ? 'bg-green-600 text-white'
-                                    : 'bg-white text-gray-700 hover:bg-gray-100'
+                                ? 'bg-green-600 text-white'
+                                : 'bg-white text-gray-700 hover:bg-gray-100'
                                 }`}
                         >
                             Validés

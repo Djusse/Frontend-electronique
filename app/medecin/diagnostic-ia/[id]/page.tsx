@@ -12,7 +12,7 @@ import AIRatingStars from '@/components/AIRatingStars';
 import { useToast } from '@/lib/ToastContext';
 import { ArrowLeft, CheckCircle, XCircle, Loader2, AlertTriangle } from 'lucide-react';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
 
 export default function DiagnosticIADetailPage() {
     const params = useParams();

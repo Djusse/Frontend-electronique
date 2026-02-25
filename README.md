@@ -30,7 +30,7 @@ Ce projet est l'interface utilisateur de l'application MaterniCare, une solution
 Créez un fichier `.env.local` à la racine pour pointer vers l'API Backend :
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_API_URL=http://localhost:9080/api
 ```
 
 ### 4. Lancement du Projet
@@ -82,7 +82,7 @@ Le thème est automatiquement sauvegardé dans le localStorage et détecte les p
 
 ## 🔌 API Backend
 
-L'application se connecte au backend Spring Boot sur `http://localhost:8080` par défaut.
+L'application se connecte au backend Spring Boot sur `http://localhost:9080/api` par défaut.
 
 ### Endpoints utilisés
 

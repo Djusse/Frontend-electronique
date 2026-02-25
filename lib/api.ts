@@ -9,7 +9,7 @@ import type {
     Medecin
 } from '@/types';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9080/api';
 
 // Create axios instance
 const api = axios.create({
